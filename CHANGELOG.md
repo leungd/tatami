@@ -5,8 +5,11 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 ## 8.0.0 — 2026-12-01
 
 - The `<h1>` is the post's Heading, else its title; Derivatives keep their own notes in `SITE.md`; the conventions the Derivative audit found silent are written down, and the pieces sites kept rebuilding ship in the base. Major, because the Page shell's `hero_title_tag` setting is retired.
+- Tag and date archives return 404 and render the 404 template (`Tatami\Site::disable_tag_and_date_archives()`, hooked on `template_redirect` beside the author-archive hook), so thin archive pages are never indexed. Category archives, author handling and search are unchanged. A site that needs those archives removes the hook in `Tatami\Site::__construct()`.
 
 **Upgrade**
+
+8. If the site already 404s tag or date archives itself, delete its own `template_redirect` callback that checks `is_tag()` or `is_date()`, and the `add_action` that registers it, from `lib/Site.lib.php`. The base hook does the same job.
 
 ## 7.5.1 — 2026-12-01
 

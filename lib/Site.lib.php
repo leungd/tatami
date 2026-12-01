@@ -11,6 +11,7 @@ class Site extends TimberSite {
         add_action( 'init', array( $this, 'register_post_types' ) );
         add_action( 'init', array( $this, 'register_taxonomies' ) );
         add_action( 'template_redirect', array( $this, 'disable_author_archives' ) );
+        add_action( 'template_redirect', array( $this, 'disable_tag_and_date_archives' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'hide_acf_grouped_labels' ) );
         add_action( 'admin_menu', array( $this, 'remove_comments_admin_menu' ) );
 
@@ -105,6 +106,21 @@ class Site extends TimberSite {
      */
     public function disable_author_archives(): void {
         if ( ! is_author() ) {
+            return;
+        }
+        global $wp_query;
+        $wp_query->set_404();
+        status_header( 404 );
+        nocache_headers();
+    }
+
+    /**
+     * Tag and date archives are thin pages that only repeat posts listed
+     * elsewhere — 404 them so they are never indexed. A site that needs them
+     * removes this hook; archive.php already titles both.
+     */
+    public function disable_tag_and_date_archives(): void {
+        if ( ! is_tag() && ! is_date() ) {
             return;
         }
         global $wp_query;
