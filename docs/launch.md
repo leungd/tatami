@@ -13,4 +13,5 @@ Set these on production before launch; each says where it lives.
 - [ ] **Firm fields filled** (Site Settings): the main Office address exactly as the Google Business Profile shows it; phone, fax, email; Offices only if there is more than one; Area served (see `docs/schema.md`).
 - [ ] **Schema checks run** — the Definition-of-done schema checks in AGENTS.md, on the pages listed there.
 - [ ] **Theme dev files kept off WP Engine**: `recipes/wpe/wpe-ignore` is in `app/public/` as both `.wpe-push-ignore` and `.wpe-pull-ignore`, identical, and `/wp-content/themes/tatami/AGENTS.md` returns 404 on production with a cache-busting query (see `docs/deploy.md`).
+- [ ] **Content importers deleted**: any script, class or WP-CLI command the site used to import its content is removed from the theme before the launch push. Import code is one-off and never ships to production.
 - [ ] **Assets built before the push**: `pnpm build` ran; WP Engine never builds.

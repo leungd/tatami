@@ -14,7 +14,7 @@ This file is the always-loaded core: identity, rules, and the invariants of each
 
 | When you touch… | Read |
 |---|---|
-| Page headers, `<h1>` placement, `partials/hero.twig`, featured images | `docs/hero.md` |
+| Page headers, `<h1>` placement, `partials/hero.twig`, a site's hero design, featured images | `docs/hero.md` |
 | Yoast's schema graph, `Tatami\Schema`, Firm/Office/Professional/Service facts, the address macro, social profiles | `docs/schema.md` |
 | A blog post's byline, `Tatami\Attribution`, author meta | `docs/attribution.md` |
 | The FAQs blocks (`tatami/faqs`, `tatami/faq`), `Tatami\Faqs`, FAQ markup, FAQPage schema | `docs/faqs.md` |
@@ -119,7 +119,7 @@ Comment only to record something the code cannot state for itself — a non-obvi
 ### Shape per-post data (post classes)
 PHP prepares data; Twig presents it. Anything computed about a post — normalizing a repeater, filtering, joining, fallbacks — is a method on that post type's class (`Tatami\Post` for blog posts, `Tatami\Page` for pages, `Tatami\Professional` for Professionals, each extending `Timber\Post`), registered in `Tatami\Site::post_classes()` through `timber/post/classmap`. Timber builds the class wherever it loads the post, so the method works on the single page, in lists and through relationships alike, and no `single-{post_type}.php` router or post-type branch in `single.php` is needed to shape it.
 - A method is named after the field it shapes and always returns its documented type — an array, empty when the field is blank or ACF is inactive; never a row count or `false`. A method shadows Timber's magic meta lookup of the same name: `post.services` is the method, `post.meta('services')` the raw value. PHP calls it as `$post->services()`: the property `$post->services` is Timber's raw meta read, and caching it hides the method from Twig for the rest of the request.
-- The class holds facts about the post itself: its fields and the posts they link to. Data that depends on the page showing it (Related Posts, other Professionals) stays in the router, through `Tatami\Queries`.
+- The class holds facts about the post itself: anything worked out from its own fields and the posts they link to, even when that takes a query. The method owns the fact and calls a `Tatami\Queries` method for the fetch (a Professional's top-level practice areas, derived from its own `services`). Data that depends on the page showing it (Related Posts, other Professionals) stays in the router, through `Tatami\Queries`.
 - `lib/Post.lib.php` ships `primary_category()`: a post's one category to show, as a `Timber\Term` or `null` — Yoast's primary category when Yoast is active and the term still resolves to a category, else the post's first category. Templates read `post.primary_category` and print `category.name|decode_entities`.
 - `lib/Page.lib.php` ships `Tatami\Page` with no methods of its own: it is where page-level methods go, for the page, the front page and the posts page alike.
 - `lib/Professional.lib.php` ships methods for the Professional recipe's fields. The site adds its own methods to any of the three classes. A site gives another post type a class only when its templates need computed data, and maps it in `post_classes()`.
@@ -131,6 +131,7 @@ In Twig, read a field or method directly; `{% set %}` an alias only when the tem
 2. If the page needs custom context (queries, ACF fields), add logic in `page.php` with a slug check
 3. Extend `page.twig` — the Page shell — and override only what differs, usually the `content` block. The one exception: a page that skips the hero extends `base.twig` directly (see `docs/hero.md`)
 4. `page.twig` embeds the hero, so a page-specific template cannot reach `heroBody` or the other embed blocks without overriding `hero` wholesale and duplicating the shell. The shell exposes what a page-specific template may change as top-level `{% set %}`s written `|default(...)` — in Twig the parent's `set` runs after the child's and overwrites it, so a plain `set` in `page.twig` cannot be overridden. The base ships one: `hero_title_tag`, which the router sets to `'h1'` unless the page body carries its own `<h1>`; a page template whose `<h1>` lives outside the body (an ACF field, a module) sets it to `'p'`. A site adds its own the same way (e.g. a header overlay)
+5. A shell setting that can legitimately be `false` defaults with `??`, not `|default`: `|default` replaces any empty value, so with a truthy default it swallows a child's `false`. Write `{% set header_overlay = header_overlay ?? true %}`; `{% set header_overlay = header_overlay|default(true) %}` can never be turned off
 
 ### Front page & posts page (house routing pattern)
 
@@ -142,7 +143,7 @@ The standard setup is a static "Home" page + a "Blog" posts page assigned under 
 
 ### Hero (house tool)
 
-Every page's hero renders from `partials/hero.twig` through `{% block hero %}` in `base.twig`. **Never hand-roll a `<header>` in a `single-*` / `page-*` template** — override the block, `embed` the partial, and extend its `heroBody` / `heroMedia` blocks (`pnpm lint` enforces this floor). The partial is a frame, not a look: a different page-top layout goes inside `heroBody`; a page that genuinely can't use it may skip it only on the conditions in `docs/hero.md`. **Exactly one `<h1>` per page, on the keyword heading**: the hero title stays a `<p>` label unless the title is the whole heading; heading level is semantic, not visual. Routers assign `featured_image` via `Tatami\Queries::featured_image_with_fallback($post)`; templates read `.src`, `.alt`, `.width`, `.height`. Full write-up, the `single.twig` reference, and the page-structure rules: `docs/hero.md`.
+Every page's hero renders from `partials/hero.twig` through `{% block hero %}` in `base.twig`. **Never hand-roll a `<header>` in a `single-*` / `page-*` template** — override the block, `embed` the partial, and extend its `heroBody` / `heroMedia` blocks (`pnpm lint` enforces this floor). The partial is a frame, not a look: a site's hero design lives in its own copy of the partial, and templates change only its content (`docs/hero.md`); a page that genuinely can't use it may skip it only on the conditions in `docs/hero.md`. **Exactly one `<h1>` per page, on the keyword heading**: the hero title stays a `<p>` label unless the title is the whole heading; heading level is semantic, not visual. Routers assign `featured_image` via `Tatami\Queries::featured_image_with_fallback($post)`; templates read `.src`, `.alt`, `.width`, `.height`. Full write-up, the `single.twig` reference, and the page-structure rules: `docs/hero.md`.
 
 ### Related Posts (house tool)
 
@@ -165,7 +166,7 @@ A module is a section that **more than one template renders**, or one driven by 
 
 1. Create `views/modules/{name}.twig`
 2. Include it from page templates: `{% include 'modules/{name}.twig' with { data: someData } %}`
-3. Keep modules self-contained — they receive data via context, never query directly
+3. Keep modules self-contained — they receive data via context and never query. A module may hydrate an ID it was handed (`get_post(id)`, `get_image(id)`, the `image()` macro); any other fetch is a query, and reaches the module through the router or a post-class method
 4. Guard on the data so the module no-ops when it's absent (`{% if services %}…{% endif %}`). This lets the same module be dropped into any template; it only renders where the router supplied data.
 
 `{% block modules %}` in `base.twig` is the slot for **site bands**: sections the site repeats below the content on many pages (testimonials, recent posts, a call to action). A section that belongs to the page's own content — its body, with any FAQs block in it — goes in `{% block content %}`, so a template that fills the bands slot never has to remember `{{ parent() }}` to keep them. A module always sits at the top level of a block, never inside a placed column: it carries its own `fluid-grid`, and a nested grid recomputes the named lines inside the narrower box.
@@ -173,7 +174,7 @@ A module is a section that **more than one template renders**, or one driven by 
 A section's heading group inside a page template is a `<div>`, never a `<header>` — `<header>` is reserved for the hero, and `pnpm lint` fails a page template that contains one. Do not extract a section into a module just to get a `<header>` past lint.
 
 ### Add a reusable query
-Any post query with custom args lives as a **static method on `Tatami\Queries`** (`lib/Queries.lib.php`), named for intent — **even if only one router calls it**. Routers only ever call named `Queries` methods or the bare default `Timber::get_posts()` (the main loop); trivial default-loop queries stay inline. A `Queries` method is a boundary, not a speculative reuse hook — the class's purpose is router thinness, not just reuse, so a single-caller method does not violate "no abstractions for single-use code." Centralizing keeps query logic in one place, lets routers share it when they do overlap (e.g. `front-page.php` and `single.php` both fetch services), and keeps the `Tatami\Site` class focused on setup rather than data fetching.
+Any post query with custom args lives as a **static method on `Tatami\Queries`** (`lib/Queries.lib.php`), named for intent — **even if only one router calls it**. Routers and post-class methods only ever call named `Queries` methods; a router may also run the bare default `Timber::get_posts()` (the main loop), and trivial default-loop queries stay inline. A `Queries` method is a boundary, not a speculative reuse hook — the class's purpose is router thinness, not just reuse, so a single-caller method does not violate "no abstractions for single-use code." Centralizing keeps query logic in one place, lets routers share it when they do overlap (e.g. `front-page.php` and `single.php` both fetch services), and keeps the `Tatami\Site` class focused on setup rather than data fetching.
 ```php
 // lib/Queries.lib.php
 namespace Tatami;
@@ -216,7 +217,7 @@ Pick the shape by asset class:
 - **Bespoke or multi-color artwork with its own dimensions** (logos, illustrations) → a per-file partial under `views/svg/`, included raw.
 - Decision tell: can it be one `currentColor`, and is it one of many uniform glyphs? → macro. Multi-color bespoke? → file. Route social icons through the macro — keep them themeable.
 
-Sanctioned sources: **Lucide** for UI glyphs (ISC, `lucide-static`) and **Simple Icons** for brand/social marks (CC0). Their scopes are non-overlapping by design — Lucide ships no brand logos. Two expectations to hold: brand marks are trademarks (nominative use is fine) and can be pulled upstream (LinkedIn was), so the occasional hand-drawn fallback is normal; and Lucide (outline) won't stroke-match Simple Icons (solid) — that mismatch is expected, not a bug.
+Sanctioned sources: **Lucide** for UI glyphs (ISC, `lucide-static`). For brand/social marks, the design file's marks win when the design supplies them; **Simple Icons** (CC0) is the fallback. Either way the mark goes through the `currentColor` icon macro. Lucide ships no brand logos, so the scopes never overlap. Two expectations to hold: brand marks are trademarks (nominative use is fine) and can be pulled from Simple Icons upstream (LinkedIn was), so the occasional hand-drawn fallback is normal; and Lucide (outline) won't stroke-match Simple Icons (solid) — that mismatch is expected, not a bug.
 
 ### House Twig helpers
 `Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters every site needs on `timber/twig`. Each is a pure static function tested in `tests/run.php`:
@@ -245,9 +246,11 @@ public function add_to_context($context) {
 }
 ```
 
+**Header menus built from content** are the one exception. The header menu is a WordPress menu (`{{ menu }}`) by default. When it must follow content (every Service, as it is published), `add_to_context()` calls a named `Tatami\Queries` method whose result is cached (a transient) and cleared when one of those posts is saved (`save_post_{post_type}`), so the query does not run on every request.
+
 ### ACF fields (house conventions)
 
-ACF Pro only (never Secure Custom Fields), and always optional — guard in PHP, guard on truthiness in Twig. **`acf-json/` is the sole author**: hand-written minimal JSON, never the admin field-group editor, no PHP registration. Group keys `group_<site>_<slug>`, field keys `field_<site>_<abbrev>_<name>`; field *names* stay unprefixed and are never renamed on a live site. Media and relational fields return IDs; textareas render with `|nl2br`; WYSIWYG (basic toolbar) is the only per-post field rendered `|raw`. No `required` fields except inside a repeater row; never nest repeaters. Twig reads a repeater once — through the post class's method where one exists, otherwise `post.meta('name')`; routers never call `get_field()`. House-tool groups start from `recipes/acf/` — copy into `acf-json/`, replace `SITE`. Full conventions, modeling rules, and the options page: `docs/acf-fields.md`.
+ACF Pro only (never Secure Custom Fields), and always optional — guard in PHP, guard on truthiness in Twig. **`acf-json/` is the sole author**: hand-written minimal JSON, never the admin field-group editor, no PHP registration. Group keys `group_<site>_<slug>`, field keys `field_<site>_<abbrev>_<name>`; field *names* stay unprefixed and are never renamed on a live site. Media and relational fields return IDs; textareas render with `|nl2br`; WYSIWYG (basic toolbar) is the only per-post field rendered `|raw`. No `required` fields except inside a repeater row; never nest repeaters. Twig reads a repeater once — through the post class's method where one exists, otherwise `post.meta('name')`; routers never call `get_field()`. House-tool groups start from `recipes/acf/` — copy into `acf-json/`, replace `SITE`. Full conventions, modeling rules, location rules, and the options page: `docs/acf-fields.md`.
 
 ### Add JavaScript functionality
 1. Create a module in `src/js/main.js` using the IIFE pattern:
@@ -258,7 +261,11 @@ const MyFeature = (() => {
 })();
 ```
 2. Call `MyFeature.init()` inside the `Utils.domReady()` callback
-3. For larger features, create separate files in `src/js/` and import them
+3. Small site-wide behaviour stays an IIFE in `src/js/main.js`. A feature only some pages use may be its own ES module in `src/js/`, loaded with dynamic `import()` when its element is present, so other pages never download it:
+```js
+const slider = document.querySelector('[data-slider]');
+if (slider) import('./slider.js').then(({ init }) => init(slider));
+```
 
 ### Add custom fonts
 Self-hosted fonts (the default):
@@ -321,11 +328,10 @@ The theme includes a custom `.fluid-grid` — a 12-column CSS Grid with named li
 Two tells you got it wrong: the same `col-[…]` string on more than one sibling (wrap them in a single placed `<div>` instead), or `space-y-*` on an element with no children to space (it belongs on the flowing parent). A region that genuinely spans *different* columns than its neighbor is its own placed child — `partials/hero.twig` is the reference: a full-bleed `heroMedia` (`col-[full-start/full-end]`) beside a content-column body.
 
 ### Measurements from a design file
-Figma hands over raw pixel values; they are not a spacing system, and transcribing them as arbitrary values (`lg:py-[0.1875rem]`) reproduces measurement noise, not intent. Stay on the scale:
-- Snap any value within a couple of pixels of a scale step to that step (`3px` → `py-1` or `py-0.5`, matching the neighbouring elements).
-- A value the default scale lacks but the design uses repeatedly (a 20/28/36px rhythm) is a real system — add it to `@theme` once, as a named token, and use the named class.
-- Arbitrary values are for singular, self-evidently meaningful measurements: a logo's max-width, a hero's aspect ratio, a grid placement like `col-[col-3/col-10]`.
-- A breakpoint-specific arbitrary value needs a reason it could state in a comment; if it can't, it is noise.
+Follow the design's rhythm, not its raw measurements. Figma hands over pixel values; transcribing them as arbitrary values (`lg:py-[0.1875rem]`) reproduces measurement noise, not intent. No lint checks this; review does.
+- On an 8px design, spacing takes even steps of the scale (`2`, `4`, `6`, … — multiples of 8px); a value a couple of pixels off one snaps to it.
+- A value off that rhythm that the design repeats (a 20/28/36px sequence) is a real system — add it to `@theme` once, as a named token, and use the named class.
+- A one-off value off the rhythm carries a reason, stated in a comment: a logo's max-width, a hero's aspect ratio. A value with no reason it could state is noise; snap it. Grid placements like `col-[col-3/col-10]` are placement, not measurement, and need none.
 
 ### Fluid typography
 Custom `clamp()`-based type scale defined as CSS variables (`--text-xs` through `--text-6xl`). Applied to headings in base styles. Use these for consistent responsive sizing.
@@ -367,6 +373,7 @@ templating can't solve:
 - Access post data via Timber objects: `{{ post.title }}`, `{{ post.content }}`, `{{ post.thumbnail }}`
 - Access ACF fields via: `{{ post.meta('field_name') }}` or `{{ options.field_name }}` (see `docs/acf-fields.md`)
 - Use Twig filters for display logic: `{{ post.date | date('F j, Y') }}`; the house helpers (`|tel`, `|decode_entities`) are under "House Twig helpers"
+- A form plugin's shortcode prints only inside a `shortcode_exists` check, so a deactivated plugin never leaves raw shortcode text on the page
 - Never put PHP logic in Twig — data transformation is a method on the post class (see "Shape per-post data") or, for page context, the router
 - `pnpm format` formats all Twig templates except `views/base.twig` and `views/header.twig`,
   listed in `.prettierignore` — the Twig plugin's parser cannot handle `base.twig`'s dynamic
@@ -376,7 +383,7 @@ templating can't solve:
 
 ## Navigation
 
-Build a single `<nav>` structure that works mobile-first and adapts to the desktop design via CSS/JS. Never create separate mobile and desktop nav elements with duplicate markup — one nav, progressively enhanced with responsive styles and toggling behavior. The mobile menu (hamburger, slide-out, overlay, etc.) operates on the same underlying `<nav>` and menu items.
+Build a single `<nav>` structure that works mobile-first and adapts to the desktop design via CSS/JS. Never create separate mobile and desktop nav elements with duplicate markup — one nav, progressively enhanced with responsive styles and toggling behavior. The mobile menu (hamburger, slide-out, overlay, etc.) operates on the same underlying `<nav>` and menu items. A menu that must follow content comes from a cached query (see "Add global context").
 
 The base ships a semantic skeleton in `header.twig` (`<nav aria-label="Primary">`, `menu.items` loop, `aria-current="page"` on the current item, `rel="noopener noreferrer"` on `_blank` targets). Sites needing dropdown submenus use the disclosure pattern: a real `<button>` with `aria-expanded` (toggled in JS) + `aria-controls`, an `sr-only`/visible label (not `title=`), Escape to close, `aria-hidden="true" focusable="false"` on decorative SVGs. Do not use `aria-haspopup` for plain disclosure submenus.
 
@@ -385,7 +392,7 @@ The base ships a semantic skeleton in `header.twig` (`<nav aria-label="Primary">
 - ES modules (`type: "module"` in package.json)
 - No jQuery — use vanilla JS with modern APIs
 - Use the `Utils.domReady()` helper for initialization
-- IIFE module pattern for feature organization
+- IIFE module pattern for site-wide features in the entry file; dynamic `import()` for a per-page feature (see "Add JavaScript functionality")
 - Passive event listeners for scroll/touch events
 - `requestAnimationFrame()` for DOM sync operations
 - ARIA attributes on all interactive elements
@@ -404,6 +411,7 @@ The base ships a semantic skeleton in `header.twig` (`<nav aria-label="Primary">
 - **State is programmatic, not just visual:** any UI state shown by color/style (current nav item, selected tab, open accordion, current page) must also be expressed in ARIA (`aria-current`, `aria-expanded`, `aria-selected`).
 - **Images:** every `<img>` gets `alt` — from the media-library alt field for content images, `alt=""` for decorative; inline decorative SVGs get `aria-hidden="true" focusable="false"`.
 - **Forms:** every control gets a programmatic `<label>` (not placeholder-as-label); errors are announced (`aria-describedby` + `role="alert"` or a live region).
+- **Duplicated copies:** the copies a slider or marquee clones to loop get `inert`, so keyboard and screen-reader users meet each item once.
 - **Touch targets:** interactive targets ≥ 24×24 CSS px (44×44 preferred for primary mobile controls).
 - **Language:** all user-facing strings go through `__('…', 'tatami')` in PHP and `{{ __('…', 'tatami') }}` in Twig (return-based — never `_e()` in Twig); no concatenated sentence-building in templates (use `|format`).
 
@@ -458,6 +466,7 @@ pnpm format           # Prettier (JS, CSS, Twig)
 - **No direct database queries** — use WordPress/Timber APIs
 - **No `echo` in PHP template files** — all output goes through Twig
 - **No npm or yarn** — this project uses pnpm exclusively
+- **No tracking code** — a plugin owns tag managers and analytics; the theme never prints tracking scripts or pixels
 - **No hand-written JSON-LD, microdata, or head meta** — Yoast owns SEO output; extend its graph via `Tatami\Schema`
 - **No hand-rolled page headers** — a `single-*`/`page-*` template must not contain its own `<header>`; override `{% block hero %}` and reuse `partials/hero.twig`, or skip it per `docs/hero.md` (enforced by `pnpm lint`)
 - **No ACF field groups authored in the admin editor** — `acf-json/` is the sole author; house-tool groups start from `recipes/acf/`
@@ -481,7 +490,7 @@ Confirm AI search/retrieval bots are not blocked, in `robots.txt` (Yoast generat
 
 ## Launch
 
-Production settings that must be in place before a site goes live — Yoast site representation, author archives, page types, llms.txt, AI bots, the Firm fields, the deploy ignore files — are the checklist in `docs/launch.md`.
+Production settings that must be in place before a site goes live — Yoast site representation, author archives, page types, llms.txt, AI bots, the Firm fields, the deploy ignore files, deleting content importers — are the checklist in `docs/launch.md`.
 
 ## Doc integrity
 
