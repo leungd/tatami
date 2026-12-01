@@ -102,7 +102,7 @@ test('wpe-ignore names the site-owned files, which no base checkout contains', (
     'SITE.md',
     'docs/site/',
     'site-check.json',
-    'acf-legacy-keys.json',
+    'acf-conventions.json',
   ]) {
     assert.ok(
       rules.includes(`${themePrefix}${path}`),

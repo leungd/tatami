@@ -3,10 +3,12 @@ import { join } from 'node:path';
 
 // The house ACF conventions (docs/acf-fields.md), checked over parsed field
 // groups. checkGroups() returns one message per violation, empty when they hold.
-// The site prefix is the first segment of the group keys (group_<prefix>_<slug>):
-// the one most of the groups share. Recipes carry SITE there, so the same checks
-// run over them unchanged. Legacy keys, listed by the site in acf-legacy-keys.json,
-// skip the prefix rule only, and play no part in inferring the prefix.
+// The site prefix comes from the site's acf-conventions.json ({ prefix,
+// legacyKeys }). Without one it is inferred: the first segment of the group keys
+// (group_<prefix>_<slug>) that most groups share, and a failure says so, since
+// unlisted legacy groups can outvote the real prefix. Recipes carry SITE there,
+// so the same checks run over them unchanged. Legacy keys skip the prefix rule
+// only, and play no part in inferring the prefix.
 
 const ID_TYPES = [
   'image',
@@ -68,9 +70,17 @@ const checkParity = (group, recipe) => {
   return problems;
 };
 
-export function checkGroups(groups, recipes = [], legacyKeys = []) {
+export function checkGroups(
+  groups,
+  recipes = [],
+  { prefix: stated, legacyKeys = [] } = {},
+) {
   const legacy = new Set(legacyKeys);
-  const prefix = sitePrefix(groups, legacy) ?? '<prefix>';
+  const inferred = sitePrefix(groups, legacy);
+  const prefix = stated ?? inferred ?? '<prefix>';
+  const source = stated
+    ? ''
+    : ` (prefix inferred; set "prefix" in acf-conventions.json if it is wrong)`;
   const problems = [];
   for (const group of groups) {
     const report = (message) => problems.push(`${group.key}: ${message}`);
@@ -78,7 +88,7 @@ export function checkGroups(groups, recipes = [], legacyKeys = []) {
     if (!legacy.has(group.key)) {
       if (!own) report('the group key is not group_<prefix>_<slug>');
       else if (own !== prefix)
-        report(`the group key does not start with group_${prefix}_`);
+        report(`the group key does not start with group_${prefix}_${source}`);
     }
 
     walk(group.fields, (field, inRepeater) => {
@@ -86,7 +96,7 @@ export function checkGroups(groups, recipes = [], legacyKeys = []) {
         !legacy.has(field.key) &&
         !field.key?.startsWith(`field_${prefix}_`)
       ) {
-        report(`${field.key} does not start with field_${prefix}_`);
+        report(`${field.key} does not start with field_${prefix}_${source}`);
       }
       if (ID_TYPES.includes(field.type) && field.return_format !== 'id') {
         report(`${field.key} (${field.type}) must set return_format "id"`);
@@ -115,7 +125,7 @@ export function readGroups(dir) {
     .map((file) => JSON.parse(readFileSync(join(dir, file), 'utf8')));
 }
 
-export function readLegacyKeys(file) {
-  if (!existsSync(file)) return [];
+export function readConfig(file) {
+  if (!existsSync(file)) return {};
   return JSON.parse(readFileSync(file, 'utf8'));
 }

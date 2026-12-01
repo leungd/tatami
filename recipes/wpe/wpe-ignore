@@ -49,4 +49,4 @@ wp-content/themes/tatami/.prettierrc.json
 wp-content/themes/tatami/SITE.md
 wp-content/themes/tatami/docs/site/
 wp-content/themes/tatami/site-check.json
-wp-content/themes/tatami/acf-legacy-keys.json
+wp-content/themes/tatami/acf-conventions.json

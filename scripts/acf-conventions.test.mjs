@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkGroups, readGroups, readLegacyKeys } from './acf-conventions.mjs';
+import { checkGroups, readGroups, readConfig } from './acf-conventions.mjs';
+
+const inferredNote =
+  ' (prefix inferred; set "prefix" in acf-conventions.json if it is wrong)';
 
 const group = (key, fields) => ({ key, title: 'Fixture', fields });
 const field = (key, name, type, extra = {}) => ({ key, name, type, ...extra });
@@ -25,7 +28,7 @@ test('fails admin-generated group and field keys', () => {
   ];
   assert.deepEqual(checkGroups(groups), [
     'group_64a1b2c3d4e5f: the group key is not group_<prefix>_<slug>',
-    'group_64a1b2c3d4e5f: field_64a1b2c3d4e60 does not start with field_acme_',
+    `group_64a1b2c3d4e5f: field_64a1b2c3d4e60 does not start with field_acme_${inferredNote}`,
   ]);
 });
 
@@ -36,8 +39,8 @@ test('fails a group whose prefix differs from the site prefix', () => {
     group('group_other_c', [field('field_other_c_x', 'x', 'text')]),
   ];
   assert.deepEqual(checkGroups(groups), [
-    'group_other_c: the group key does not start with group_acme_',
-    'group_other_c: field_other_c_x does not start with field_acme_',
+    `group_other_c: the group key does not start with group_acme_${inferredNote}`,
+    `group_other_c: field_other_c_x does not start with field_acme_${inferredNote}`,
   ]);
 });
 
@@ -218,15 +221,17 @@ const legacy = group('group_front_page', [
   field('field_fp_hero_heading', 'hero_heading', 'text'),
   field('field_fp_hero_image', 'hero_image', 'image', { return_format: 'id' }),
 ]);
-const legacyKeys = [
-  'group_front_page',
-  'field_fp_hero_heading',
-  'field_fp_hero_image',
-];
+const config = {
+  legacyKeys: [
+    'group_front_page',
+    'field_fp_hero_heading',
+    'field_fp_hero_image',
+  ],
+};
 
 test('passes legacy unprefixed keys listed in the allowlist', () => {
   const groups = [legacy, group('group_acme_new', [])];
-  assert.deepEqual(checkGroups(groups, [], legacyKeys), []);
+  assert.deepEqual(checkGroups(groups, [], config), []);
 });
 
 test('fails an unprefixed key the allowlist does not list', () => {
@@ -235,9 +240,9 @@ test('fails an unprefixed key the allowlist does not list', () => {
     group('group_acme_new', []),
     group('group_about_page', [field('field_ab_intro', 'intro', 'text')]),
   ];
-  assert.deepEqual(checkGroups(groups, [], legacyKeys), [
-    'group_about_page: the group key does not start with group_acme_',
-    'group_about_page: field_ab_intro does not start with field_acme_',
+  assert.deepEqual(checkGroups(groups, [], config), [
+    `group_about_page: the group key does not start with group_acme_${inferredNote}`,
+    `group_about_page: field_ab_intro does not start with field_acme_${inferredNote}`,
   ]);
 });
 
@@ -246,17 +251,31 @@ test('fails an allowlisted key that breaks another rule', () => {
     field('field_fp_hero_heading', 'hero_heading', 'text', { required: 1 }),
     field('field_fp_hero_image', 'hero_image', 'image'),
   ]);
-  assert.deepEqual(checkGroups([broken], [], legacyKeys), [
+  assert.deepEqual(checkGroups([broken], [], config), [
     'group_front_page: field_fp_hero_heading is required outside a repeater row',
     'group_front_page: field_fp_hero_image (image) must set return_format "id"',
   ]);
 });
 
-test('reads a missing allowlist as empty', () => {
+test('reads a missing config as empty', () => {
   assert.deepEqual(
-    readLegacyKeys(new URL('./no-such-file.json', import.meta.url).pathname),
-    [],
+    readConfig(new URL('./no-such-file.json', import.meta.url).pathname),
+    {},
   );
+});
+
+test('a stated prefix wins over the inferred one', () => {
+  const groups = [
+    group('group_front_page', [field('field_front_a', 'a', 'text')]),
+    group('group_front_about', [field('field_front_b', 'b', 'text')]),
+    group('group_acme_new', [field('field_acme_nw_c', 'c', 'text')]),
+  ];
+  assert.deepEqual(checkGroups(groups, [], { prefix: 'acme' }), [
+    'group_front_page: the group key does not start with group_acme_',
+    'group_front_page: field_front_a does not start with field_acme_',
+    'group_front_about: the group key does not start with group_acme_',
+    'group_front_about: field_front_b does not start with field_acme_',
+  ]);
 });
 
 test('the site field groups and the recipes keep the house ACF conventions', () => {
@@ -266,8 +285,8 @@ test('the site field groups and the recipes keep the house ACF conventions', () 
   const site = readGroups(new URL('../acf-json/', import.meta.url).pathname);
   assert.ok(recipes.length > 0);
   assert.deepEqual(checkGroups(recipes, recipes), []);
-  const legacyKeys = readLegacyKeys(
-    new URL('../acf-legacy-keys.json', import.meta.url).pathname,
+  const config = readConfig(
+    new URL('../acf-conventions.json', import.meta.url).pathname,
   );
-  assert.deepEqual(checkGroups(site, recipes, legacyKeys), []);
+  assert.deepEqual(checkGroups(site, recipes, config), []);
 });
