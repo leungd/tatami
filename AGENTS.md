@@ -53,7 +53,7 @@ lib/Schema.lib.php     → Tatami\Schema — extends Yoast's schema graph (pure 
 lib/Attribution.lib.php → Tatami\Attribution — a blog post's public credit (Firm / Written by / Reviewed by); base plumbing
 lib/SocialProfiles.lib.php → Tatami\SocialProfiles — the Firm's social profiles from Yoast Site representation (pure); base plumbing
 lib/Faqs.lib.php       → Tatami\Faqs — the FAQs blocks: registration, render, schema facts; base plumbing
-lib/Twig.lib.php       → Tatami\Twig — the house Twig filters (|tel, |decode_entities), pure and tested; base plumbing
+lib/Twig.lib.php       → Tatami\Twig — the house Twig helpers (|tel, |decode_entities, primary_category()); base plumbing
 blocks/                → block.json per theme block (faqs, faq) and the unbuilt editor script and editor styles
 views/                 → All Twig templates
   base.twig            → Root HTML shell — all page templates extend this, directly or through page.twig
@@ -214,12 +214,13 @@ Pick the shape by asset class:
 
 Sanctioned sources: **Lucide** for UI glyphs (ISC, `lucide-static`) and **Simple Icons** for brand/social marks (CC0). Their scopes are non-overlapping by design — Lucide ships no brand logos. Two expectations to hold: brand marks are trademarks (nominative use is fine) and can be pulled upstream (LinkedIn was), so the occasional hand-drawn fallback is normal; and Lucide (outline) won't stroke-match Simple Icons (solid) — that mismatch is expected, not a bug.
 
-### House Twig filters
-`Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters every site needs on `timber/twig`. Each is a pure static function tested in `tests/run.php`:
+### House Twig helpers
+`Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters and functions every site needs on `timber/twig`, each a static method; the pure ones (`tel`, `decode_entities`) are tested in `tests/run.php`:
 - `|tel` — a phone number as written → the **whole** href: `"(519) 821-5465 ext. 204"` → `tel:+15198215465,204`. Ten digits (or eleven starting with 1) get `+1`; a number entered with `+` keeps its country code; anything from the first letter on is the extension, dialled after a comma. No digits → `""`. Write `href="{{ phone|tel }}"` inside the field's `{% if %}` — never `href="tel:{{ phone|tel }}"` (`pnpm lint` fails it).
 - `|decode_entities` — text WordPress stores entity-encoded (term names, option values) decoded, so autoescape encodes it exactly once: `{{ term.name|decode_entities }}`.
+- `primary_category(post)` — a function, not a filter: the post's one category to show, as a `Timber\Term`, or `null`. Yoast's primary category when Yoast is active and the term still exists, else the post's first category. Print its name decoded: `{% set category = primary_category(post) %}{% if category %}{{ category.name|decode_entities }}{% endif %}`.
 
-Before adding a Twig filter or function, check this list. `Tatami\Site::add_to_twig()` is for helpers only this site needs; a helper a second site needs belongs in the base — open an issue on `leungd/tatami` (see "Issue tracker"), never copy it into a second site's `Site.lib.php`. A site never registers a house filter's name: Twig refuses a second filter of the same name, and every page fails until one is deleted.
+Before adding a Twig filter or function, check this list. `Tatami\Site::add_to_twig()` is for helpers only this site needs; a helper a second site needs belongs in the base — open an issue on `leungd/tatami` (see "Issue tracker"), never copy it into a second site's `Site.lib.php`. A site never registers a house helper's name: Twig refuses a second filter, or a second function, of the same name, and every page fails until one is deleted. Filters and functions are separate namespaces, so a site *filter* named like a house *function* raises no error and silently keeps running — delete it all the same.
 
 ### Add global context
 Edit `add_to_context()` in `lib/Site.lib.php`. Available everywhere in Twig:
@@ -362,7 +363,7 @@ templating can't solve:
   `{% embed %}` for fragments that wrap caller-supplied markup (cards with slots, callouts)
 - Access post data via Timber objects: `{{ post.title }}`, `{{ post.content }}`, `{{ post.thumbnail }}`
 - Access ACF fields via: `{{ post.meta('field_name') }}` or `{{ options.field_name }}` (see `docs/acf-fields.md`)
-- Use Twig filters for display logic: `{{ post.date | date('F j, Y') }}`; the house filters (`|tel`, `|decode_entities`) are under "House Twig filters"
+- Use Twig filters for display logic: `{{ post.date | date('F j, Y') }}`; the house helpers (`|tel`, `|decode_entities`, `primary_category()`) are under "House Twig helpers"
 - Never put PHP logic in Twig — data transformation is a method on the post class (see "Shape per-post data") or, for page context, the router
 - `pnpm format` formats all Twig templates except `views/base.twig` and `views/header.twig`,
   listed in `.prettierignore` — the Twig plugin's parser cannot handle `base.twig`'s dynamic
