@@ -98,7 +98,12 @@ test('wpe-ignore names the site-owned files, which no base checkout contains', (
   const rules = readFileSync(join(themeDir, 'recipes/wpe/wpe-ignore'), 'utf8')
     .split('\n')
     .map((line) => line.trim());
-  for (const path of ['SITE.md', 'docs/site/', 'site-check.json']) {
+  for (const path of [
+    'SITE.md',
+    'docs/site/',
+    'site-check.json',
+    'acf-legacy-keys.json',
+  ]) {
     assert.ok(
       rules.includes(`${themePrefix}${path}`),
       `${path} is not in recipes/wpe/wpe-ignore`,
