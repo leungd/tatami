@@ -34,6 +34,7 @@
  *       'job_title'     => 'Partner',
  *       'profile_links' => [ 'https://…', … ],
  *       'services'      => [ [ 'name', 'url' ], … ],  // url with trailing slash; Service @id is <url>#service
+ *       'schools'       => [ 'Osgoode Hall Law School', … ],  // from the education rows, each school once
  *       'faqs'          => [ [ 'question' => 'plain text', 'answer' => '<p>html</p>' ], … ],  // present on any singular
  *     ],
  *     // or, on a Service single:
@@ -132,6 +133,9 @@ class Schema {
         $links = get_field( 'profile_links', $post->ID );
         $links = is_array( $links ) ? array_values( array_filter( array_map( fn( $row ) => trim( (string) ( $row['url'] ?? '' ) ), $links ) ) ) : [];
 
+        $education = get_field( 'education', $post->ID );
+        $schools   = is_array( $education ) ? array_values( array_unique( array_filter( array_map( fn( $row ) => trim( (string) ( $row['school'] ?? '' ) ), $education ) ) ) ) : [];
+
         $services = [];
         foreach ( (array) get_field( 'services', $post->ID ) as $service_id ) {
             if ( $service_id && 'publish' === get_post_status( $service_id ) ) {
@@ -148,6 +152,7 @@ class Schema {
             'url'           => trailingslashit( get_permalink( $post ) ),
             'job_title'     => trim( (string) get_field( 'job_title', $post->ID ) ),
             'profile_links' => $links,
+            'schools'       => $schools,
             'services'      => $services,
         ];
     }
@@ -253,6 +258,9 @@ class Schema {
         }
         if ( ! empty( $professional['profile_links'] ) ) {
             $person['sameAs'] = array_values( $professional['profile_links'] );
+        }
+        foreach ( $professional['schools'] ?? [] as $school ) {
+            $person['alumniOf'][] = [ '@type' => 'EducationalOrganization', 'name' => $school ];
         }
         foreach ( $professional['services'] ?? [] as $service ) {
             $person['knowsAbout'][] = [

@@ -227,6 +227,7 @@ $full_pro      = [
     'url'           => $pro_url,
     'job_title'     => 'Partner',
     'profile_links' => [ 'https://lso.ca/lawyer/jane-doe', 'https://www.linkedin.com/in/jane-doe' ],
+    'schools'       => [ 'Osgoode Hall Law School', 'University of Toronto' ],
     'services'      => [
         [ 'name' => 'Corporate Law', 'url' => 'https://example.com/services/corporate-law/' ],
         [ 'name' => 'Commercial Real Estate', 'url' => 'https://example.com/services/commercial-real-estate/' ],
@@ -248,6 +249,10 @@ assert_equal(
         'worksFor'   => [ '@id' => $org_id ],
         'jobTitle'   => 'Partner',
         'sameAs'     => [ 'https://lso.ca/lawyer/jane-doe', 'https://www.linkedin.com/in/jane-doe' ],
+        'alumniOf'   => [
+            [ '@type' => 'EducationalOrganization', 'name' => 'Osgoode Hall Law School' ],
+            [ '@type' => 'EducationalOrganization', 'name' => 'University of Toronto' ],
+        ],
         'knowsAbout' => [
             [
                 '@type' => 'Service',
@@ -299,12 +304,12 @@ assert_equal(
         'worksFor' => [ '@id' => $org_id ],
     ],
     schema_piece( $extended, $person_id ),
-    'minimal Professional -> Person without jobTitle, sameAs, knowsAbout, image'
+    'minimal Professional -> Person without jobTitle, sameAs, alumniOf, knowsAbout, image'
 );
 
 $extended = Schema::extend(
     $no_image,
-    [ 'page' => $minimal_pro + [ 'job_title' => '', 'profile_links' => [], 'services' => [] ] ]
+    [ 'page' => $minimal_pro + [ 'job_title' => '', 'profile_links' => [], 'schools' => [], 'services' => [] ] ]
 );
 assert_equal( 5, count( schema_piece( $extended, $person_id ) ?? [] ), 'empty optional Professional facts add no properties' );
 

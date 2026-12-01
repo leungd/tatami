@@ -2,6 +2,16 @@
 
 One entry per version, newest first. **Upgrade** lists what a derivative does by hand when it pulls that version; a version without it needs nothing. A derivative that skips versions works through every Upgrade list between its version and the new one, oldest first.
 
+## 7.4.0 — 2026-11-30
+
+- The Professional recipe adds an `education` repeater (`school`, `degree`, `year`). `Tatami\Schema` adds each distinct school to the Person as `alumniOf` (an EducationalOrganization). See `docs/schema.md`.
+
+**Upgrade** — optional; a site without the field emits no `alumniOf`.
+
+1. Copy the `education` field from `recipes/acf/group_SITE_professional.json` into the site's `acf-json/group_<site>_professional.json`, replacing `SITE`.
+2. Re-enter each Professional's education into it, one row per degree.
+3. Render the rows in the profile template (`post.meta('education')`), then delete the site's old education field and its markup.
+
 ## 7.3.1 — 2026-11-30
 
 - AGENTS.md: a derivative's `main` mirrors `upstream/main` and never carries site work; the site lives on `site-build`, takes base updates by merging `main`, and builds each page on a `feat/…` branch from it. "Extending for a new site" creates `site-build` at setup.
