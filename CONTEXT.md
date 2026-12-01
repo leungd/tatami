@@ -73,7 +73,7 @@ The parts of a Derivative the site is expected to change freely.
 _Avoid_: Custom code, overrides
 
 **Post class**:
-The PHP class Timber builds for every post of one type, carrying methods that turn the post's raw fields into what templates present (cleaned rows, linked posts). It is Site surface: the Base ships one for blog posts and one for the Professional, and a site adds its own methods and classes.
+The PHP class Timber builds for every post of one type, carrying methods that turn the post's raw fields into what templates present (cleaned rows, linked posts). It is Site surface: the Base ships one for blog posts, one for pages and one for the Professional, and a site adds its own methods and classes.
 _Avoid_: Model, presenter, view model
 
 **Host**:
