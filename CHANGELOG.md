@@ -10,6 +10,13 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 **Upgrade**
 
 8. If the site already 404s tag or date archives itself, delete its own `template_redirect` callback that checks `is_tag()` or `is_date()`, and the `add_action` that registers it, from `lib/Site.lib.php`. The base hook does the same job.
+- `Tatami\Site::options()` shapes the options page values, and `add_to_context()` fills `options` from it. It is always an array, empty without ACF (the key was missing before). A site shapes an options field there — repeater rows, IDs to objects — the way a post class shapes a post's fields; page context stays in the router.
+- `Tatami\Page` (`lib/Page.lib.php`, site surface) is the Timber post class for pages, mapped for `page` in `Tatami\Site::post_classes()`. `post` on a page template, the front page and the posts page is now a `Tatami\Page`; it adds no methods yet, so pages render as before. Page-level methods go here.
+- `pnpm lint` also fails a `tel:` href built with a `replace(…)` map (`tel-check`). Every phone link goes through `|tel`.
+
+**Upgrade**
+
+9. Run `pnpm lint`. For each `tel-check` hit on a `replace(…)` map, change `href="tel:{{ x|replace({…}) }}"` to `href="{{ x|tel }}"`, inside a check that the field is set. Fix one hit and run it again: the check reports the first hit in each file.
 
 ## 7.5.1 — 2026-12-01
 
