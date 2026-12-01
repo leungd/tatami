@@ -2,6 +2,12 @@
 
 One entry per version, newest first. **Upgrade** lists what a derivative does by hand when it pulls that version; a version without it needs nothing. A derivative that skips versions works through every Upgrade list between its version and the new one, oldest first.
 
+## 8.0.0 — 2026-12-01
+
+- The `<h1>` is the post's Heading, else its title; Derivatives keep their own notes in `SITE.md`; the conventions the Derivative audit found silent are written down, and the pieces sites kept rebuilding ship in the base. Major, because the Page shell's `hero_title_tag` setting is retired.
+
+**Upgrade**
+
 ## 7.5.1 — 2026-12-01
 
 - House Twig helpers live in the base. `Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters `|tel` and `|decode_entities` on `timber/twig`; each is a pure function tested in `tests/run.php`.
