@@ -1,6 +1,8 @@
 {% from 'macros/image.twig' import image %}
-{% set hero_h1 = heading_roles.h1|default(title) %}
-{% if hero_h1 %}
+{# The hero prints the title: the <h1>, unless the post has a Heading
+   (heading_roles.label is set), when it is a <p> label and the template
+   prints the Heading as the <h1> wherever its design puts it. #}
+{% if title %}
   {# heroClasses / heroBodyClasses let a derivative overlay the body on the
      media (e.g. row-start-1 on both regions for a full-bleed video hero)
      without hand-rolling its own <header>. #}
@@ -24,10 +26,11 @@
       {% block heroBody %}
         {% if heading_roles.label %}
           <p>
-            {{ heading_roles.label }}
+            {{ title }}
           </p>
+        {% else %}
+          <h1>{{ title }}</h1>
         {% endif %}
-        <h1>{{ hero_h1 }}</h1>
       {% endblock %}
     </div>
   </header>
