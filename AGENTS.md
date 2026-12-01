@@ -446,11 +446,11 @@ pnpm dev              # Start Vite dev server (HMR, full-page reload on PHP/Twig
 pnpm build            # Production build → build/ directory with manifest
 pnpm preview          # Preview production build locally
 pnpm lint             # ESLint + Twig guardrails (no page template may hand-roll a <header>; no literal tel: before |tel or a replace() map)
-pnpm test             # Node tests (linter, recipes), then PHP tests of the pure helpers (php tests/run.php)
+pnpm test             # Node tests (linter, recipes, ACF conventions), then PHP tests of the pure helpers (php tests/run.php)
 pnpm format           # Prettier (JS, CSS, Twig)
 ```
 
-`tests/run.php` runs with plain `php` — no WordPress, no PHPUnit — and exits without output unless run from the CLI. It loads the pure libs under test, then every `tests/test-*.php`, and exits 1 on any failure. It defines `__()` as a pass-through, so a pure helper may translate its strings. Shared helpers: `assert_equal()`, `assert_true()`, and `yoast_graph_fixture( 'post' | 'front' | 'professional' | 'service' )`, a realistic Yoast 22+ graph. `scripts/recipes.test.mjs` checks that every file in `recipes/acf/` parses and keeps the `SITE` placeholder in every key, and that every top-level theme entry either ships or is excluded by `recipes/wpe/wpe-ignore`, never both — including the site notes (`SITE.md`, `docs/site/`), which the recipe names though no base checkout has them.
+`tests/run.php` runs with plain `php` — no WordPress, no PHPUnit — and exits without output unless run from the CLI. It loads the pure libs under test, then every `tests/test-*.php`, and exits 1 on any failure. It defines `__()` as a pass-through, so a pure helper may translate its strings. Shared helpers: `assert_equal()`, `assert_true()`, and `yoast_graph_fixture( 'post' | 'front' | 'professional' | 'service' )`, a realistic Yoast 22+ graph. `scripts/recipes.test.mjs` checks that every file in `recipes/acf/` parses and keeps the `SITE` placeholder in every key, and that every top-level theme entry either ships or is excluded by `recipes/wpe/wpe-ignore`, never both — including the site notes (`SITE.md`, `docs/site/`), which the recipe names though no base checkout has them. `scripts/acf-conventions.test.mjs` checks every group in `acf-json/` and `recipes/acf/` against the house ACF conventions: prefixed keys, ID return formats, `required` only in repeater rows, no nested repeaters, and recipe parity (`docs/acf-fields.md`, "Checks").
 
 ### How Vite integration works
 - **Dev:** Vite writes `build/hot` file → `Vite.lib.php` detects it → assets served from dev server with HMR
