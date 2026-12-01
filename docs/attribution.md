@@ -15,20 +15,32 @@ A blog post's **Attribution** is the credit it publicly carries: the Firm itself
 - **The typed name is the credit; the Professional is only a link.** Lawyers leave firms, and a post keeps its credit when the profile is unpublished — it just loses the link. A person with no profile (a law clerk, a guest writer) is credited by name alone. To take a credit away, set the post back to `firm`.
 - An empty Credited Name falls back to the published Professional's title; with neither, or an unknown state → the Firm. Without ACF every post credits the Firm.
 
-`single.php` puts the result in the `attribution` context key on posts, labels already translated. The base's `single.twig` renders a minimal credit in `heroBody` after the dates; the markup is per site:
+## Label
+
+The label comes from `Tatami\Attribution::label( $state, $filter )`, which `resolve()` calls with the `tatami/attribution/label` filter. The filter receives the default label (translated) and the state, and returns the label to print. Because the resolver applies it, the byline, the share card and every other consumer agree. A site changes the wording here, never by forking the byline:
+
+```php
+// lib/Site.lib.php, in the constructor
+add_filter( 'tatami/attribution/label', fn( $label, $state ) => 'written_by' === $state ? __( 'Authored by', 'tatami' ) : $label, 10, 2 );
+```
+
+## Template
+
+`Tatami\Post::attribution()` returns the resolved Attribution, so templates read `post.attribution` wherever Timber loads a blog post: the single page, a post list, a relationship. The base's `single.twig` renders a minimal credit in `heroBody` after the dates; the markup is per site:
 
 ```twig
-{% if attribution %}
-  <p class="text-sm">
-    <span>{{ attribution.label }}</span>
-    {% if attribution.url %}
-      <a href="{{ attribution.url }}">{{ attribution.name }}</a>
-    {% else %}
-      {{ attribution.name }}
-    {% endif %}
-  </p>
-{% endif %}
+{% set attribution = post.attribution %}
+<p class="text-sm">
+  <span>{{ attribution.label }}</span>
+  {% if attribution.url %}
+    <a href="{{ attribution.url }}">{{ attribution.name }}</a>
+  {% else %}
+    {{ attribution.name }}
+  {% endif %}
+</p>
 ```
+
+Every post has a credit (the Firm when nothing else resolves), so the byline needs no guard.
 
 ## Yoast
 

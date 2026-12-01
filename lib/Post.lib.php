@@ -16,6 +16,7 @@
  *
  *   {% set category = post.primary_category %}
  *   {% if category %}<a href="{{ category.link }}">{{ category.name|decode_entities }}</a>{% endif %}
+ *   {% set attribution = post.attribution %}
  *
  * @package  WordPress
  * @subpackage  Tatami
@@ -23,11 +24,10 @@
 
 namespace Tatami;
 
-use Timber\Post as TimberPost;
 use Timber\Term;
 use Timber\Timber;
 
-class Post extends TimberPost {
+class Post extends HousePost {
     /**
      * The one category to show: Yoast's primary category when Yoast is active
      * and that term still resolves to a category, else the post's first
@@ -43,5 +43,13 @@ class Post extends TimberPost {
         $categories = get_the_category( $this->ID );
 
         return $categories ? Timber::get_term( $categories[0] ) : null;
+    }
+
+    /**
+     * The post's public credit, from Tatami\Attribution::resolve():
+     * `{ state, label, name, url }`.
+     */
+    public function attribution(): array {
+        return Attribution::resolve( $this->ID );
     }
 }

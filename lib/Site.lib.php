@@ -37,6 +37,18 @@ class Site extends TimberSite {
         add_filter( 'rest_endpoints', array( $this, 'hide_users_endpoints' ) );
         add_filter( 'wp_sitemaps_add_provider', array( $this, 'remove_users_sitemap' ), 10, 2 );
 
+        // Tag and date archives 404, and tags leave core's and Yoast's sitemaps
+        // (neither lists date archives). A site that needs tag archives removes
+        // all three hooks; one that needs only date archives, the first.
+        add_action( 'template_redirect', array( $this, 'disable_tag_and_date_archives' ) );
+        add_filter( 'wp_sitemaps_taxonomies', array( $this, 'remove_tag_sitemap' ) );
+        add_filter( 'wpseo_sitemap_exclude_taxonomy', array( $this, 'exclude_tag_sitemap' ), 10, 2 );
+
+        // Draft and private pages drop out of menus. wp_nav_menu_objects runs
+        // for wp_nav_menu() and Timber menus but not the admin menu editor, so
+        // the item stays in the menu and returns when the page is published.
+        add_filter( 'wp_nav_menu_objects', array( $this, 'hide_unpublished_menu_pages' ) );
+
         // WP's the_title chain entity-encodes output (convert_chars encodes
         // ampersands; wptexturize emits numeric references for quotes/dashes);
         // Twig autoescape then escapes again. Decoding lets titles escape
@@ -69,7 +81,9 @@ class Site extends TimberSite {
     public function post_classes( array $classmap ): array {
         return array(
             'post'                               => Post::class,
+            'page'                               => Page::class,
             Schema::post_types()['professional'] => Professional::class,
+            Schema::post_types()['service']      => HousePost::class,
         ) + $classmap;
     }
 
@@ -114,6 +128,22 @@ class Site extends TimberSite {
     }
 
     /**
+     * Tag and date archives are thin pages that only repeat posts listed
+     * elsewhere — 404 them so they are never indexed. A site that needs them
+     * removes this hook, and for tags the two sitemap hooks beside it;
+     * archive.php already titles both.
+     */
+    public function disable_tag_and_date_archives(): void {
+        if ( ! is_tag() && ! is_date() ) {
+            return;
+        }
+        global $wp_query;
+        $wp_query->set_404();
+        status_header( 404 );
+        nocache_headers();
+    }
+
+    /**
      * Gated on edit_posts, not list_users: editors lack list_users, and the
      * block editor looks users up as them.
      */
@@ -128,6 +158,19 @@ class Site extends TimberSite {
     // Core's sitemap (live only without Yoast) lists author archives by login slug.
     public function remove_users_sitemap( $provider, $name ) {
         return 'users' === $name ? false : $provider;
+    }
+
+    public function remove_tag_sitemap( array $taxonomies ): array {
+        unset( $taxonomies['post_tag'] );
+        return $taxonomies;
+    }
+
+    public function exclude_tag_sitemap( $exclude, string $taxonomy ): bool {
+        return 'post_tag' === $taxonomy || (bool) $exclude;
+    }
+
+    public function hide_unpublished_menu_pages( array $items ): array {
+        return Menus::visible( $items, 'get_post_status' );
     }
 
     public function disable_xmlrpc_pingbacks( $methods ) {
@@ -177,11 +220,7 @@ class Site extends TimberSite {
         $context['menu']  = Timber::get_menu('primary');
         $context['site']  = $this;
 
-        if (function_exists('get_fields')) {
-            // Loads every options-page field on every request (including 404s).
-            // Cheap while options pages stay lean — bloat here has global cost.
-            $context['options'] = get_fields('option');
-        }
+        $context['options'] = $this->options();
 
         // wpseo_social is autoloaded, so this adds no query.
         $context['social_profiles'] = defined( 'WPSEO_VERSION' )
@@ -189,6 +228,22 @@ class Site extends TimberSite {
             : array();
 
         return $context;
+    }
+
+    /**
+     * The options page values as templates read them: `{{ options.x }}`.
+     * Always an array, empty when ACF is inactive or the page has no values.
+     * A site shapes a field here (repeater rows cleaned, IDs to objects)
+     * the way a post class shapes a post's fields.
+     *
+     * Loads every options-page field on every request (including 404s), so
+     * keep the options page lean: bloat here has global cost.
+     */
+    public function options(): array {
+        if ( ! function_exists( 'get_fields' ) ) {
+            return array();
+        }
+        return get_fields( 'option' ) ?: array();
     }
 
     public function theme_supports() {

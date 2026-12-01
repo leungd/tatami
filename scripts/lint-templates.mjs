@@ -25,11 +25,13 @@ export function checkTemplate(relPath, content) {
 }
 
 // |tel returns the whole href ("tel:+15198215465"), so a literal "tel:" before
-// it doubles the scheme. Any template may contain one, so every file is checked.
+// it doubles the scheme. A tel: href built with a replace() map strips punctuation
+// but drops the country code and mangles extensions — every phone link goes
+// through |tel. Any template may contain one, so every file is checked.
 export function checkTelHref(relPath, content) {
   const lines = content.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    if (/tel:\s*\{\{[^}]*\|\s*tel\b/.test(lines[i])) {
+    if (/tel:[^"'{}]*\{\{[^}]*\|\s*(tel\b|replace\s*\()/.test(lines[i])) {
       return { file: relPath, line: i + 1 };
     }
   }
@@ -69,7 +71,7 @@ function main() {
   for (const v of telViolations) {
     console.error(`tel-check: ${v.file}:${v.line}`);
     console.error(
-      '  |tel returns the full href — write href="{{ phone|tel }}", without "tel:".',
+      '  |tel returns the full href — write href="{{ phone|tel }}", without "tel:" or a replace() map.',
     );
   }
   if (violations.length || telViolations.length) process.exit(1);

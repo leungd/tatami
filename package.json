@@ -1,6 +1,6 @@
 {
   "name": "tatami",
-  "version": "7.5.1",
+  "version": "8.0.0",
   "type": "module",
   "private": true,
   "scripts": {
@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint src/ && node scripts/lint-templates.mjs",
     "test": "node --test 'scripts/*.test.mjs' && php tests/run.php",
+    "site-check": "node scripts/site-check.mjs",
     "format": "prettier --write 'src/**/*.{js,css}' 'blocks/**/*.js' 'views/**/*.twig'"
   },
   "devDependencies": {

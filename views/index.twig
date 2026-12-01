@@ -1,15 +1,10 @@
 {% extends 'base.twig' %}
 
 {% block hero %}
-  {% embed 'partials/hero.twig'
-    with {
-      title
-    }
-  %}
-    {% block heroBody %}
-      <h1>{{ title }}</h1>
-    {% endblock %}
-  {% endembed %}
+  {% include 'partials/hero.twig' with {
+    title,
+    heading_roles: post ? post.heading_roles : null
+  } %}
 {% endblock %}
 
 {% block content %}

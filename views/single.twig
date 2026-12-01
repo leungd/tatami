@@ -4,7 +4,8 @@
   {% embed 'partials/hero.twig'
     with {
       title,
-      featured_image
+      featured_image,
+      heading_roles: post.heading_roles
     }
   %}
     {% block heroBody %}
@@ -22,16 +23,15 @@
             </time>
           {% endif %}
         </p>
-        {% if attribution %}
-          <p class="text-sm">
-            <span>{{ attribution.label }}</span>
-            {% if attribution.url %}
-              <a href="{{ attribution.url }}">{{ attribution.name }}</a>
-            {% else %}
-              {{ attribution.name }}
-            {% endif %}
-          </p>
-        {% endif %}
+        {% set attribution = post.attribution %}
+        <p class="text-sm">
+          <span>{{ attribution.label }}</span>
+          {% if attribution.url %}
+            <a href="{{ attribution.url }}">{{ attribution.name }}</a>
+          {% else %}
+            {{ attribution.name }}
+          {% endif %}
+        </p>
       {% endif %}
     {% endblock %}
   {% endembed %}

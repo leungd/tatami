@@ -73,17 +73,13 @@ The parts of a Derivative the site is expected to change freely.
 _Avoid_: Custom code, overrides
 
 **Post class**:
-The PHP class Timber builds for every post of one type, carrying methods that turn the post's raw fields into what templates present (cleaned rows, linked posts). It is Site surface: the Base ships one for blog posts and one for the Professional, and a site adds its own methods and classes.
+The PHP class Timber builds for every post of one type, carrying methods that turn the post's raw fields into what templates present (cleaned rows, linked posts). It is Site surface: the Base ships one for blog posts, one for pages and one for the Professional, all extending a shared parent that carries the Heading and that Services load as, and a site adds its own methods and classes.
 _Avoid_: Model, presenter, view model
 
 **Host**:
 A page that subscribes to categories and so is allowed to show Related Posts. Any post type can be a Host.
 _Avoid_: Parent, container
 
-**Content page**:
-A page whose main heading is written by the content team in its body, as a keyword line distinct from the short page title. The title shows only as a label. The theme recognises one by the `<h1>` in its body.
-_Avoid_: Generic page, standard page
-
-**Listing page**:
-A page whose title is the whole heading, because what follows is a list the site generates (the Firm's Professionals, the blog, an archive) rather than written copy. An admin-created page with no `<h1>` in its body is treated as one.
-_Avoid_: Index page, utility page
+**Heading**:
+A post's keyword line: the words it should rank for, written by the content team in the house field `heading`, distinct from the short title used in menus and breadcrumbs. When a post has one, it is the `<h1>` its template renders and the title shows only as a label; when it has none, the title is the `<h1>`. An `<h1>` a writer puts in the body is not the Heading.
+_Avoid_: Headline, H1 field, keyword heading

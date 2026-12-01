@@ -17,7 +17,7 @@ Copy, never move: the recipe is a base file, and removing it from the theme conf
 
 **The two files must stay identical.** Local syncs with rsync `--delete`: a path ignored on push but not on pull is missing on WP Engine, so the next pull deletes it locally — uncommitted work included.
 
-What ships: the PHP routers, `lib/`, `views/`, `build/`, `vendor/`, `acf-json/`, `style.css`, `screenshot.png`, `LICENSE`. `pnpm test` fails if a top-level theme entry is neither shipped nor excluded by the recipe, so a new file in the base forces the choice.
+What ships: the PHP routers, `lib/`, `views/`, `build/`, `vendor/`, `acf-json/`, `style.css`, `screenshot.png`, `LICENSE`. `pnpm test` fails if a top-level theme entry is neither shipped nor excluded by the recipe, so a new file in the base forces the choice. The recipe also names the site-owned files, `SITE.md`, `docs/site/`, `site-check.json` and `acf-conventions.json`, which exist only in a derivative: they never ship.
 
 ## Before every push
 

@@ -1,0 +1,19 @@
+{
+  "key": "group_SITE_heading",
+  "title": "Heading",
+  "position": "acf_after_title",
+  "fields": [
+    {
+      "key": "field_SITE_hd_heading",
+      "label": "Heading (the page's H1)",
+      "name": "heading",
+      "type": "text",
+      "instructions": "The keyword line this page should rank for, shown as its main heading. The title stays the short name used in menus. Leave empty to use the title as the main heading."
+    }
+  ],
+  "location": [
+    [{ "param": "post_type", "operator": "==", "value": "page" }],
+    [{ "param": "post_type", "operator": "==", "value": "service" }],
+    [{ "param": "post_type", "operator": "==", "value": "professional" }]
+  ]
+}

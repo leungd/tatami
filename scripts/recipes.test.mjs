@@ -93,3 +93,30 @@ test('every top-level theme entry either ships or is excluded by wpe-ignore, nev
     );
   }
 });
+
+test('wpe-ignore names the site-owned files, which no base checkout contains', () => {
+  const rules = readFileSync(join(themeDir, 'recipes/wpe/wpe-ignore'), 'utf8')
+    .split('\n')
+    .map((line) => line.trim());
+  for (const path of [
+    'SITE.md',
+    'docs/site/',
+    'site-check.json',
+    'acf-conventions.json',
+  ]) {
+    assert.ok(
+      rules.includes(`${themePrefix}${path}`),
+      `${path} is not in recipes/wpe/wpe-ignore`,
+    );
+  }
+  assert.ok(
+    !shipped.some((rule) => matches(rule, 'SITE.md', false)),
+    'SITE.md must not ship',
+  );
+  assert.ok(
+    !shipped.some(
+      (rule) => matches(rule, 'docs', true) || matches(rule, 'docs/site', true),
+    ),
+    'docs/site/ must not ship',
+  );
+});

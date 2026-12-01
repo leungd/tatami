@@ -1,5 +1,18 @@
 {% extends 'base.twig' %}
 
+{# The front page is each site's own design, never partials/hero.twig. Its
+   hero message is its Heading: the one <h1> the template prints, wherever the
+   design puts it. This stand-in prints just that <h1>; a site replaces it. #}
+{% block hero %}
+  {% if post %}
+    <div class="fluid-grid">
+      <h1 class="col-[content-start/content-end]">
+        {{ post.heading_roles.h1 }}
+      </h1>
+    </div>
+  {% endif %}
+{% endblock %}
+
 {% block content %}
   {% if post %}
     <div class="fluid-grid">
