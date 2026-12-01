@@ -10,6 +10,15 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 **Upgrade**
 
 6. Move the site's own notes out of the base files into `SITE.md` at the theme root (and `docs/site/` if there is more to say): anything the site added to AGENTS.md, `docs/`, `CONTEXT.md`, `recipes/`, `.prettierignore`'s comments, the base lint or the base tests. Then restore those base files to match upstream: list them with `git diff main --stat -- AGENTS.md CONTEXT.md docs recipes scripts tests eslint.config.js`, check each for site notes to keep, and run `git checkout main -- <path>`. A base rule the site had relaxed goes in `SITE.md` as a known conflict, and is raised as an issue on the base repo. Keep the site's own entries in `.prettierignore`, and its own test files. Finally add `wp-content/themes/tatami/SITE.md` and `wp-content/themes/tatami/docs/site/` to both `app/public/.wpe-push-ignore` and `app/public/.wpe-pull-ignore`, which must stay identical.
+- Tag and date archives return 404 and render the 404 template (`Tatami\Site::disable_tag_and_date_archives()`, hooked on `template_redirect` beside the author-archive hook), so thin archive pages are never indexed. Category archives, author handling and search are unchanged. A site that needs those archives removes the hook in `Tatami\Site::__construct()`.
+- `Tatami\Site::options()` shapes the options page values, and `add_to_context()` fills `options` from it. It is always an array, empty without ACF (the key was missing before). A site shapes an options field there — repeater rows, IDs to objects — the way a post class shapes a post's fields; page context stays in the router.
+- `Tatami\Page` (`lib/Page.lib.php`, site surface) is the Timber post class for pages, mapped for `page` in `Tatami\Site::post_classes()`. `post` on a page template, the front page and the posts page is now a `Tatami\Page`; it adds no methods yet, so pages render as before. Page-level methods go here.
+- `pnpm lint` also fails a `tel:` href built with a `replace(…)` map (`tel-check`). Every phone link goes through `|tel`.
+
+**Upgrade**
+
+8. If the site already 404s tag or date archives itself, delete its own `template_redirect` callback that checks `is_tag()` or `is_date()`, and the `add_action` that registers it, from `lib/Site.lib.php`. The base hook does the same job.
+9. Run `pnpm lint`. For each `tel-check` hit on a `replace(…)` map, change `href="tel:{{ x|replace({…}) }}"` to `href="{{ x|tel }}"`, inside a check that the field is set. Fix one hit and run it again: the check reports the first hit in each file.
 
 ## 7.5.1 — 2026-12-01
 
