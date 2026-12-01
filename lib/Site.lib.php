@@ -217,7 +217,8 @@ class Site extends TimberSite {
      * @param Twig\Environment $twig get extension.
      */
     public function add_to_twig( $twig ) {
-        // Add custom Twig filters here
+        // Site-only filters and functions. House filters (|tel, |decode_entities)
+        // are registered by Tatami\Twig; registering one again here is a fatal error.
 
         return $twig;
     }

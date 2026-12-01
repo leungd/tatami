@@ -24,6 +24,18 @@ export function checkTemplate(relPath, content) {
   return null;
 }
 
+// |tel returns the whole href ("tel:+15198215465"), so a literal "tel:" before
+// it doubles the scheme. Any template may contain one, so every file is checked.
+export function checkTelHref(relPath, content) {
+  const lines = content.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (/tel:\s*\{\{[^}]*\|\s*tel\b/.test(lines[i])) {
+      return { file: relPath, line: i + 1 };
+    }
+  }
+  return null;
+}
+
 export function collectTwigFiles(dir) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -39,18 +51,28 @@ export function collectTwigFiles(dir) {
 
 function main() {
   const violations = [];
+  const telViolations = [];
   for (const file of collectTwigFiles(VIEWS_DIR)) {
     const rel = file.split(sep).join('/');
-    const violation = checkTemplate(rel, readFileSync(file, 'utf8'));
+    const content = readFileSync(file, 'utf8');
+    const violation = checkTemplate(rel, content);
     if (violation) violations.push(violation);
+    const telViolation = checkTelHref(rel, content);
+    if (telViolation) telViolations.push(telViolation);
   }
   for (const v of violations) {
     console.error(`hero-check: ${v.file}:${v.line}`);
     console.error(
-      '  hand-rolled <header> — override {% block hero %} and embed partials/hero.twig instead.'
+      '  hand-rolled <header> — override {% block hero %} and embed partials/hero.twig instead.',
     );
   }
-  if (violations.length) process.exit(1);
+  for (const v of telViolations) {
+    console.error(`tel-check: ${v.file}:${v.line}`);
+    console.error(
+      '  |tel returns the full href — write href="{{ phone|tel }}", without "tel:".',
+    );
+  }
+  if (violations.length || telViolations.length) process.exit(1);
 }
 
 // Run the CLI only when invoked directly, not when imported by tests.

@@ -16,6 +16,7 @@ require_once __DIR__ . '/lib/Professional.lib.php';
 require_once __DIR__ . '/lib/Attribution.lib.php';
 require_once __DIR__ . '/lib/Faqs.lib.php';
 require_once __DIR__ . '/lib/Schema.lib.php';
+require_once __DIR__ . '/lib/Twig.lib.php';
 
 Timber\Timber::init();
 
@@ -26,4 +27,5 @@ new Tatami\Site();
 new Tatami\Schema();
 new Tatami\Attribution();
 new Tatami\Faqs();
+new Tatami\Twig();
 new Tatami\Assets();

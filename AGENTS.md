@@ -53,6 +53,7 @@ lib/Schema.lib.php     → Tatami\Schema — extends Yoast's schema graph (pure 
 lib/Attribution.lib.php → Tatami\Attribution — a blog post's public credit (Firm / Written by / Reviewed by); base plumbing
 lib/SocialProfiles.lib.php → Tatami\SocialProfiles — the Firm's social profiles from Yoast Site representation (pure); base plumbing
 lib/Faqs.lib.php       → Tatami\Faqs — the FAQs blocks: registration, render, schema facts; base plumbing
+lib/Twig.lib.php       → Tatami\Twig — the house Twig filters (|tel, |decode_entities), pure and tested; base plumbing
 blocks/                → block.json per theme block (faqs, faq) and the unbuilt editor script and editor styles
 views/                 → All Twig templates
   base.twig            → Root HTML shell — all page templates extend this, directly or through page.twig
@@ -213,6 +214,13 @@ Pick the shape by asset class:
 
 Sanctioned sources: **Lucide** for UI glyphs (ISC, `lucide-static`) and **Simple Icons** for brand/social marks (CC0). Their scopes are non-overlapping by design — Lucide ships no brand logos. Two expectations to hold: brand marks are trademarks (nominative use is fine) and can be pulled upstream (LinkedIn was), so the occasional hand-drawn fallback is normal; and Lucide (outline) won't stroke-match Simple Icons (solid) — that mismatch is expected, not a bug.
 
+### House Twig filters
+`Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters every site needs on `timber/twig`. Each is a pure static function tested in `tests/run.php`:
+- `|tel` — a phone number as written → the **whole** href: `"(519) 821-5465 ext. 204"` → `tel:+15198215465,204`. Ten digits (or eleven starting with 1) get `+1`; a number entered with `+` keeps its country code; anything from the first letter on is the extension, dialled after a comma. No digits → `""`. Write `href="{{ phone|tel }}"` inside the field's `{% if %}` — never `href="tel:{{ phone|tel }}"` (`pnpm lint` fails it).
+- `|decode_entities` — text WordPress stores entity-encoded (term names, option values) decoded, so autoescape encodes it exactly once: `{{ term.name|decode_entities }}`.
+
+Before adding a Twig filter or function, check this list. `Tatami\Site::add_to_twig()` is for helpers only this site needs; a helper a second site needs belongs in the base — open an issue on `leungd/tatami` (see "Issue tracker"), never copy it into a second site's `Site.lib.php`. A site never registers a house filter's name: Twig refuses a second filter of the same name, and every page fails until one is deleted.
+
 ### Add global context
 Edit `add_to_context()` in `lib/Site.lib.php`. Available everywhere in Twig:
 - `{{ site }}` — Timber site object
@@ -256,7 +264,7 @@ Self-hosted fonts (the default):
 
 Hosted fonts that can't be self-hosted (Adobe Fonts / Typekit): register their own `wp_enqueue_style` in `Site.lib.php` — never by editing `Assets.lib.php`.
 
-The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Faqs.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
+The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Faqs.lib.php` + `Twig.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
 
 ### Add brand colors
 Define in `src/css/tailwind.css` under `@theme`:
@@ -354,7 +362,7 @@ templating can't solve:
   `{% embed %}` for fragments that wrap caller-supplied markup (cards with slots, callouts)
 - Access post data via Timber objects: `{{ post.title }}`, `{{ post.content }}`, `{{ post.thumbnail }}`
 - Access ACF fields via: `{{ post.meta('field_name') }}` or `{{ options.field_name }}` (see `docs/acf-fields.md`)
-- Use Twig filters for display logic: `{{ post.date | date('F j, Y') }}`
+- Use Twig filters for display logic: `{{ post.date | date('F j, Y') }}`; the house filters (`|tel`, `|decode_entities`) are under "House Twig filters"
 - Never put PHP logic in Twig — data transformation is a method on the post class (see "Shape per-post data") or, for page context, the router
 - `pnpm format` formats all Twig templates except `views/base.twig` and `views/header.twig`,
   listed in `.prettierignore` — the Twig plugin's parser cannot handle `base.twig`'s dynamic
@@ -415,7 +423,7 @@ composer install      # Install PHP dependencies (Timber)
 pnpm dev              # Start Vite dev server (HMR, full-page reload on PHP/Twig changes)
 pnpm build            # Production build → build/ directory with manifest
 pnpm preview          # Preview production build locally
-pnpm lint             # ESLint + Twig hero-guardrail (no page template may hand-roll a <header>)
+pnpm lint             # ESLint + Twig guardrails (no page template may hand-roll a <header>; no literal tel: before |tel)
 pnpm test             # Node tests (linter, recipes), then PHP tests of the pure helpers (php tests/run.php)
 pnpm format           # Prettier (JS, CSS, Twig)
 ```

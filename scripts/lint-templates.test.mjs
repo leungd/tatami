@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkTemplate } from './lint-templates.mjs';
+import { checkTemplate, checkTelHref } from './lint-templates.mjs';
 
 test('flags a hand-rolled <header> in a page template', () => {
   const content = [
@@ -63,4 +63,30 @@ test('flags <header> even when extends uses double quotes and whitespace control
     file: 'views/single-x.twig',
     line: 3,
   });
+});
+
+test('flags a literal tel: before the |tel filter', () => {
+  const content = [
+    '<a',
+    '  href="tel:{{ office.phone_number|tel }}"',
+    '>Call</a>',
+  ].join('\n');
+  assert.deepEqual(checkTelHref('views/footer.twig', content), {
+    file: 'views/footer.twig',
+    line: 2,
+  });
+});
+
+test('passes |tel used as the whole href, and a tel: built another way', () => {
+  assert.equal(
+    checkTelHref(
+      'views/footer.twig',
+      '<a href="{{ phone|tel }}">{{ phone }}</a>',
+    ),
+    null,
+  );
+  assert.equal(
+    checkTelHref('views/footer.twig', '<a href="tel:{{ phone_digits }}">'),
+    null,
+  );
 });

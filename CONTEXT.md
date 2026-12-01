@@ -60,6 +60,10 @@ _Avoid_: Feature, component
 A rule every Derivative follows that no Base code enforces, such as how fields are named or where a query lives.
 _Avoid_: Best practice, guideline
 
+**House filter**:
+A Twig filter the Base registers for every Derivative (`|tel`, `|decode_entities`), so no site writes its own. Its name is reserved: a site never registers a filter by that name.
+_Avoid_: Helper, custom filter
+
 **Base plumbing**:
 The parts of a Derivative that must stay identical to the Base so updates apply cleanly.
 _Avoid_: Core, framework

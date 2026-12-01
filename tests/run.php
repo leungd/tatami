@@ -16,6 +16,7 @@ require_once __DIR__ . '/../lib/Schema.lib.php';
 require_once __DIR__ . '/../lib/SocialProfiles.lib.php';
 require_once __DIR__ . '/../lib/Attribution.lib.php';
 require_once __DIR__ . '/../lib/Faqs.lib.php';
+require_once __DIR__ . '/../lib/Twig.lib.php';
 
 $failures = [];
 $passes   = 0;
