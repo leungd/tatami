@@ -4,7 +4,7 @@ Every page's hero renders from `partials/hero.twig`, pulled in by `{% block hero
 
 - `heroMedia` — the optional full-bleed featured image
 - `heroBody` — the title region (defaults to `<p>{{ title }}</p>`)
-- `heroClasses` / `heroBodyClasses` — extra classes on the `<header>` and the body wrapper, for heroes that overlay the body on the media (e.g. `row-start-1` on both regions for a full-bleed video hero)
+- `heroClasses` / `heroBodyClasses` — extra classes on the `<header>` and the body wrapper, for heroes that overlay the body on the media (e.g. `row-start-1` on both regions for a full-bleed video hero). They are the partial's own hooks for its layouts (see "A site's hero design"), not a per-template restyle
 
 ```twig
 {% block hero %}
@@ -23,9 +23,26 @@ Every page's hero renders from `partials/hero.twig`, pulled in by `{% block hero
 
 `views/single.twig` is the working reference: on the `post` type it adds the published date, plus an updated date when `post.modified_date` falls on a different calendar day, each as `<time datetime>` (ISO 8601) wrapping a `__()`/`|format` label.
 
-## Other layouts
+## A site's hero design
 
-The partial is a frame, not a look: a `<header class="fluid-grid">` with slots. For a page top that isn't image + title (e.g. an intro beside a map), override `heroMedia` to nothing and lay the columns out inside `heroBody`, text first, so the reading order matches the visual order when the columns stack.
+A site's hero design lives in its own copy of the hero partial: the site edits `views/partials/hero.twig` in place, as Site surface, never a second partial beside it. Templates that override `{% block hero %}` change content only: what goes in `heroBody` and `heroMedia` (a date, a byline, another image). The hero's layout and classes stay in the partial.
+
+When the design has several hero layouts, the partial takes a `layout` parameter and branches on it in markup, so every layout lives in one file:
+
+```twig
+{# views/partials/hero.twig #}
+{% set layout = layout|default('stacked') %}
+…
+{% if layout == 'split' %}
+  <header class="fluid-grid lg:grid-rows-1">…</header>
+{% else %}
+  <header class="fluid-grid">…</header>
+{% endif %}
+```
+
+A template that embeds the partial passes it (`with { title, featured_image, layout: 'split' }`). A page template on the Page shell cannot reach the embed's `with`, so the shell exposes the layout as one of its settings (see "Add a page template" in AGENTS.md) and passes it on.
+
+A layout whose page top isn't image + title (e.g. an intro beside a map) drops the media and lays its columns out inside the body, text first, so the reading order matches the visual order when the columns stack.
 
 ## Skipping the hero
 
