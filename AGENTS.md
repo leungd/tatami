@@ -8,6 +8,10 @@ Tatami is a WordPress starter theme. Each site built on it is a **derivative** �
 
 **A derivative's `main` mirrors upstream; the site lives on `site-build`.** `main` never carries site work, so it fast-forwards to `upstream/main` and stays the clean base to diff against. A base update reaches the site by merging `main` into `site-build`, then working through that version's Upgrade steps in `CHANGELOG.md`. A page or feature is built on a `feat/…` branch from `site-build` and merged back. Local serves whatever branch is checked out, so the checkout never stays on `main` — the site would render as the bare base.
 
+**A site's own notes live in `SITE.md`.** It sits at the theme root, with `docs/site/` beside it only when there is more to say; both are versioned with the theme and never reach WP Engine (`recipes/wpe/wpe-ignore` excludes them). Read `SITE.md` if it exists. The base never names a site's file, template or field.
+
+**Base docs and checks are read-only in a derivative.** AGENTS.md, `docs/` (outside `docs/site/`), `CONTEXT.md`, `recipes/`, the base lint and the base tests stay as upstream ships them, so every base merge applies cleanly. A base rule that gets in the way is never rewritten or relaxed to fit the site: record the conflict and the site's workaround in `SITE.md`, and raise it as an issue on `leungd/tatami` (see "Issue tracker").
+
 ## Where the details live
 
 This file is the always-loaded core: identity, rules, and the invariants of each house tool. The full write-up of each tool — behaviour, markup, field recipes — lives in `docs/`. Read the doc **before** working on that area; the core only tells you what must not break.
@@ -46,7 +50,8 @@ Vocabulary (Firm, Professional, Service, Host, House tool, Base plumbing, Site s
 functions.php          → Bootstraps everything (autoload, init Timber, instantiate classes)
 lib/Site.lib.php       → Tatami\Site class (extends Timber\Site) — CPTs, taxonomies, context, hooks, hardening
 lib/Queries.lib.php    → Tatami\Queries class — reusable Timber queries (featured images, services, etc.)
-lib/Post.lib.php       → Tatami\Post — the Timber post class for a blog post (primary_category())
+lib/Post.lib.php       → Tatami\Post — the Timber post class for a blog post (primary_category(), attribution())
+lib/Page.lib.php       → Tatami\Page — the Timber post class for a page; the home for page-level methods
 lib/Professional.lib.php → Tatami\Professional — the Timber post class for a Professional; shapes its fields for Twig
 lib/Assets.lib.php     → Asset enqueueing via Vite integration
 lib/Vite.lib.php       → Tatami\Vite — Vite ↔ WordPress bridge (dev server detection, manifest reading)
@@ -117,11 +122,12 @@ Comment only to record something the code cannot state for itself — a non-obvi
 6. If its templates need computed data from its fields, give it a post class (see "Shape per-post data"), not a router
 
 ### Shape per-post data (post classes)
-PHP prepares data; Twig presents it. Anything computed about a post — normalizing a repeater, filtering, joining, fallbacks — is a method on that post type's class (`Tatami\Post` for blog posts, `Tatami\Professional` for Professionals, each extending `Timber\Post`), registered in `Tatami\Site::post_classes()` through `timber/post/classmap`. Timber builds the class wherever it loads the post, so the method works on the single page, in lists and through relationships alike, and no `single-{post_type}.php` router or post-type branch in `single.php` is needed to shape it.
+PHP prepares data; Twig presents it. Anything computed about a post — normalizing a repeater, filtering, joining, fallbacks — is a method on that post type's class (`Tatami\Post` for blog posts, `Tatami\Page` for pages, `Tatami\Professional` for Professionals, each extending `Timber\Post`), registered in `Tatami\Site::post_classes()` through `timber/post/classmap`. Timber builds the class wherever it loads the post, so the method works on the single page, in lists and through relationships alike, and no `single-{post_type}.php` router or post-type branch in `single.php` is needed to shape it.
 - A method is named after the field it shapes and always returns its documented type — an array, empty when the field is blank or ACF is inactive; never a row count or `false`. A method shadows Timber's magic meta lookup of the same name: `post.services` is the method, `post.meta('services')` the raw value. PHP calls it as `$post->services()`: the property `$post->services` is Timber's raw meta read, and caching it hides the method from Twig for the rest of the request.
 - The class holds facts about the post itself: its fields and the posts they link to. Data that depends on the page showing it (Related Posts, other Professionals) stays in the router, through `Tatami\Queries`.
-- `lib/Post.lib.php` ships `primary_category()`: a post's one category to show, as a `Timber\Term` or `null` — Yoast's primary category when Yoast is active and the term still resolves to a category, else the post's first category. Templates read `post.primary_category` and print `category.name|decode_entities`.
-- `lib/Professional.lib.php` ships methods for the Professional recipe's fields. The site adds its own methods to either class. A site gives another post type a class only when its templates need computed data, and maps it in `post_classes()`.
+- `lib/Post.lib.php` ships `primary_category()`: a post's one category to show, as a `Timber\Term` or `null` — Yoast's primary category when Yoast is active and the term still resolves to a category, else the post's first category. Templates read `post.primary_category` and print `category.name|decode_entities`. It also ships `attribution()`: the post's resolved Attribution (see "Attribution (house tool)"), read as `post.attribution`.
+- `lib/Page.lib.php` ships `Tatami\Page` with no methods of its own: it is where page-level methods go, for the page, the front page and the posts page alike.
+- `lib/Professional.lib.php` ships methods for the Professional recipe's fields. The site adds its own methods to any of the three classes. A site gives another post type a class only when its templates need computed data, and maps it in `post_classes()`.
 
 In Twig, read a field or method directly; `{% set %}` an alias only when the template reads it more than once (methods aren't cached, so this also saves the repeat query). Presentation config — a list of sections for an on-page nav — stays in Twig, and its conditions read data rather than recompute it. Repeated markup becomes a macro, partial or `embed` (see "Add a Twig macro"), never a class string held in a `{% set %}`.
 
@@ -157,7 +163,7 @@ FAQs are the **FAQs block** (`tatami/faqs`), placed by the writer in the post co
 
 ### Attribution (house tool)
 
-A post's public credit is the Firm, "Written by" a named person, or "Reviewed by" a named person — never the WordPress user. The typed name (`attribution_name`) is the credit and survives the Professional's profile being unpublished; the Professional only adds a link while published. `Tatami\Attribution::resolve()` is the one resolver behind the byline, Yoast's author meta, the share card, the feed, oEmbed and the graph; wherever one author is named, a "Reviewed by" post names the Firm; `single.php` exposes it as `attribution`. Field names `attribution_state`, `attribution_person`, `attribution_name` are fixed. Details: `docs/attribution.md`.
+A post's public credit is the Firm, "Written by" a named person, or "Reviewed by" a named person — never the WordPress user. The typed name (`attribution_name`) is the credit and survives the Professional's profile being unpublished; the Professional only adds a link while published. `Tatami\Attribution::resolve()` is the one resolver behind the byline, Yoast's author meta, the share card, the feed, oEmbed and the graph; wherever one author is named, a "Reviewed by" post names the Firm; templates read it as `post.attribution` (`Tatami\Post::attribution()`), on the single page and in lists alike. A site changes the label wording ("Written by", "Reviewed by", "Written on behalf of") with the `tatami/attribution/label` filter, which the resolver applies, so every surface agrees — never by forking the byline. Field names `attribution_state`, `attribution_person`, `attribution_name` are fixed. Details: `docs/attribution.md`.
 
 ### Add a reusable module
 A module is a section that **more than one template renders**, or one driven by data any router could supply (a services grid, testimonials, Related Posts). A section that exists on one page is not a module: it lives inline in that page template, however long the template gets. A module carries a contract (data in via context, no-op when absent) and a name in a shared namespace — giving that to single-use markup is an abstraction with one caller. Extract when the second consumer appears, not before. The tell: a module included by one template and fed only by that template's router is page markup in a costume; inline it. A site's `related-posts` module is reusable by design.
@@ -219,7 +225,7 @@ Sanctioned sources: **Lucide** for UI glyphs (ISC, `lucide-static`) and **Simple
 
 ### House Twig helpers
 `Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters every site needs on `timber/twig`. Each is a pure static function tested in `tests/run.php`:
-- `|tel` — a phone number as written → the **whole** href: `"(519) 821-5465 ext. 204"` → `tel:+15198215465,204`. Ten digits (or eleven starting with 1) get `+1`; a number entered with `+` keeps its country code; anything from the first letter on is the extension, dialled after a comma. No digits → `""`. Write `href="{{ phone|tel }}"` inside the field's `{% if %}` — never `href="tel:{{ phone|tel }}"` (`pnpm lint` fails it).
+- `|tel` — a phone number as written → the **whole** href: `"(519) 821-5465 ext. 204"` → `tel:+15198215465,204`. Ten digits (or eleven starting with 1) get `+1`; a number entered with `+` keeps its country code; anything from the first letter on is the extension, dialled after a comma. No digits → `""`. Write `href="{{ phone|tel }}"` inside the field's `{% if %}` — never `href="tel:{{ phone|tel }}"`, and never a `tel:` href built with a `replace(…)` map (`pnpm lint` fails both).
 - `|decode_entities` — text WordPress stores entity-encoded (term names, option values) decoded, so autoescape encodes it exactly once: `{{ term.name|decode_entities }}`.
 
 Before adding a Twig filter or function, check this list, and whether it is really a fact about one post — then it is a method on the post class ("Shape per-post data"), such as `post.primary_category`, not a helper. `Tatami\Site::add_to_twig()` is for helpers only this site needs; a helper a second site needs belongs in the base — open an issue on `leungd/tatami` (see "Issue tracker"), never copy it into a second site's `Site.lib.php`. A site never registers a house helper's name: Twig refuses a second filter of the same name, and every page fails until one is deleted.
@@ -228,10 +234,10 @@ Before adding a Twig filter or function, check this list, and whether it is real
 Edit `add_to_context()` in `lib/Site.lib.php`. Available everywhere in Twig:
 - `{{ site }}` — Timber site object
 - `{{ menu }}` — primary nav menu
-- `{{ options }}` — ACF options page fields (if ACF active)
+- `{{ options }}` — the ACF options page values, shaped by `Tatami\Site::options()`: always an array, empty without ACF. A field that needs normalizing (repeater rows, IDs to objects, blanks) is shaped there, as a post class shapes a post's fields — never in Twig
 - `{{ social_profiles }}` — list of `{ network, url }` from Yoast → Site representation (primary profiles, then Other profiles); `network` inferred from the host, `link` for unknown hosts; empty without Yoast (see `docs/schema.md`)
 
-**Keep `add_to_context()` lean.** Only put data here that is truly needed on every page (menu, site, options, social profiles). Page-specific queries belong in the PHP router file for that page, and the query itself lives in `Tatami\Queries` (see "Add a reusable query" above):
+**Keep `add_to_context()` lean.** Only put data here that is truly needed on every page (menu, site, options, social profiles). Page context stays in the router: page-specific queries belong in the PHP router file for that page, and the query itself lives in `Tatami\Queries` (see "Add a reusable query" above):
 ```php
 // GOOD — router calls a named query helper
 // front-page.php
@@ -267,7 +273,7 @@ Self-hosted fonts (the default):
 
 Hosted fonts that can't be self-hosted (Adobe Fonts / Typekit): register their own `wp_enqueue_style` in `Site.lib.php` — never by editing `Assets.lib.php`.
 
-The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Menus.lib.php` + `Faqs.lib.php` + `Twig.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `Post.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
+The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Menus.lib.php` + `Faqs.lib.php` + `Twig.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `Post.lib.php` + `Page.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
 
 ### Add brand colors
 Define in `src/css/tailwind.css` under `@theme`:
@@ -367,11 +373,12 @@ templating can't solve:
 - Access ACF fields via: `{{ post.meta('field_name') }}` or `{{ options.field_name }}` (see `docs/acf-fields.md`)
 - Use Twig filters for display logic: `{{ post.date | date('F j, Y') }}`; the house helpers (`|tel`, `|decode_entities`) are under "House Twig helpers"
 - Never put PHP logic in Twig — data transformation is a method on the post class (see "Shape per-post data") or, for page context, the router
-- `pnpm format` formats all Twig templates except `views/base.twig` and `views/header.twig`,
-  listed in `.prettierignore` — the Twig plugin's parser cannot handle `base.twig`'s dynamic
-  `<{{tag}}>` wrapper, nor `header.twig`'s `{% if %}` tags inside an element's attribute list.
-  Format those files by hand: 2-space indent, same as every other template. Any new template
-  hitting either pattern must also be added to `.prettierignore`.
+- `pnpm format` formats every Twig template not listed in `.prettierignore`. The Twig plugin's
+  parser cannot handle a template with a dynamic element name (`<{{tag}}>`) or with tags inside
+  an element's attribute list (`{% if %}` among attributes); the base lists its own two,
+  `views/base.twig` and `views/header.twig`. Format listed files by hand: 2-space indent, same
+  as every other template. Any template hitting either pattern must also be added to
+  `.prettierignore`.
 
 ## Navigation
 
@@ -414,6 +421,7 @@ The base ships a semantic skeleton in `header.twig` (`<nav aria-label="Primary">
 - XML-RPC pingbacks are disabled in the base (`Tatami\Site::disable_xmlrpc_pingbacks()`).
 - Comments are disabled site-wide in the base; a site that genuinely needs them removes the three comment filters and the admin-menu removal in `Tatami\Site::__construct()`.
 - Author archives return 404 (`Tatami\Site::disable_author_archives()`) — unused on client sites and an enumeration vector. A site that needs them removes that hook and uses `Timber::get_user()`.
+- Tag and date archives return 404 (`Tatami\Site::disable_tag_and_date_archives()`) — thin pages that only repeat posts listed elsewhere, kept out of the index. Category archives, author handling and search are unaffected. A site that needs them removes that hook in `Tatami\Site::__construct()`; `archive.php` already titles both.
 - Draft and private pages drop out of menus (`Tatami\Site::hide_unpublished_menu_pages()` on `wp_nav_menu_objects`), so a visitor never follows a menu link to a page that isn't public. A page item stays only while its page is published; custom links and every other object type always stay. The decision is the pure `Tatami\Menus::visible()`, tested in `tests/run.php`. The admin menu editor still lists the item, and it reappears when the page is published; a dropped page's sub-items move up to the top level. A site that wants them shown removes that hook in `Tatami\Site::__construct()`.
 - The WordPress user is never public. The REST users endpoints (`/wp/v2/users`, `/wp/v2/users/<id>`) exist only for users who can `edit_posts` (`Tatami\Site::hide_users_endpoints()`), and core's users sitemap is removed (`Tatami\Site::remove_users_sitemap()`); the feed and oEmbed credit the Attribution (`docs/attribution.md`). Login-form probing is out of scope.
 - Password-protected content renders Timber's password form (filter enabled in `Tatami\Site::__construct()`).
@@ -427,12 +435,12 @@ composer install      # Install PHP dependencies (Timber)
 pnpm dev              # Start Vite dev server (HMR, full-page reload on PHP/Twig changes)
 pnpm build            # Production build → build/ directory with manifest
 pnpm preview          # Preview production build locally
-pnpm lint             # ESLint + Twig guardrails (no page template may hand-roll a <header>; no literal tel: before |tel)
+pnpm lint             # ESLint + Twig guardrails (no page template may hand-roll a <header>; no literal tel: before |tel or a replace() map)
 pnpm test             # Node tests (linter, recipes), then PHP tests of the pure helpers (php tests/run.php)
 pnpm format           # Prettier (JS, CSS, Twig)
 ```
 
-`tests/run.php` runs with plain `php` — no WordPress, no PHPUnit — and exits without output unless run from the CLI. It loads the pure libs under test, then every `tests/test-*.php`, and exits 1 on any failure. Shared helpers: `assert_equal()`, `assert_true()`, and `yoast_graph_fixture( 'post' | 'front' | 'professional' | 'service' )`, a realistic Yoast 22+ graph. `scripts/recipes.test.mjs` checks that every file in `recipes/acf/` parses and keeps the `SITE` placeholder in every key, and that every top-level theme entry either ships or is excluded by `recipes/wpe/wpe-ignore`, never both.
+`tests/run.php` runs with plain `php` — no WordPress, no PHPUnit — and exits without output unless run from the CLI. It loads the pure libs under test, then every `tests/test-*.php`, and exits 1 on any failure. It defines `__()` as a pass-through, so a pure helper may translate its strings. Shared helpers: `assert_equal()`, `assert_true()`, and `yoast_graph_fixture( 'post' | 'front' | 'professional' | 'service' )`, a realistic Yoast 22+ graph. `scripts/recipes.test.mjs` checks that every file in `recipes/acf/` parses and keeps the `SITE` placeholder in every key, and that every top-level theme entry either ships or is excluded by `recipes/wpe/wpe-ignore`, never both — including the site notes (`SITE.md`, `docs/site/`), which the recipe names though no base checkout has them.
 
 ### How Vite integration works
 - **Dev:** Vite writes `build/hot` file → `Vite.lib.php` detects it → assets served from dev server with HMR

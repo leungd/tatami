@@ -44,3 +44,7 @@ wp-content/themes/tatami/.editorconfig
 wp-content/themes/tatami/.nvmrc
 wp-content/themes/tatami/.prettierignore
 wp-content/themes/tatami/.prettierrc.json
+
+# Site notes
+wp-content/themes/tatami/SITE.md
+wp-content/themes/tatami/docs/site/

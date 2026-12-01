@@ -22,6 +22,7 @@
             </time>
           {% endif %}
         </p>
+        {% set attribution = post.attribution %}
         {% if attribution %}
           <p class="text-sm">
             <span>{{ attribution.label }}</span>

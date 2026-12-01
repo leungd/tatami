@@ -11,6 +11,7 @@ class Site extends TimberSite {
         add_action( 'init', array( $this, 'register_post_types' ) );
         add_action( 'init', array( $this, 'register_taxonomies' ) );
         add_action( 'template_redirect', array( $this, 'disable_author_archives' ) );
+        add_action( 'template_redirect', array( $this, 'disable_tag_and_date_archives' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'hide_acf_grouped_labels' ) );
         add_action( 'admin_menu', array( $this, 'remove_comments_admin_menu' ) );
 
@@ -74,6 +75,7 @@ class Site extends TimberSite {
     public function post_classes( array $classmap ): array {
         return array(
             'post'                               => Post::class,
+            'page'                               => Page::class,
             Schema::post_types()['professional'] => Professional::class,
         ) + $classmap;
     }
@@ -110,6 +112,21 @@ class Site extends TimberSite {
      */
     public function disable_author_archives(): void {
         if ( ! is_author() ) {
+            return;
+        }
+        global $wp_query;
+        $wp_query->set_404();
+        status_header( 404 );
+        nocache_headers();
+    }
+
+    /**
+     * Tag and date archives are thin pages that only repeat posts listed
+     * elsewhere — 404 them so they are never indexed. A site that needs them
+     * removes this hook; archive.php already titles both.
+     */
+    public function disable_tag_and_date_archives(): void {
+        if ( ! is_tag() && ! is_date() ) {
             return;
         }
         global $wp_query;
@@ -186,11 +203,7 @@ class Site extends TimberSite {
         $context['menu']  = Timber::get_menu('primary');
         $context['site']  = $this;
 
-        if (function_exists('get_fields')) {
-            // Loads every options-page field on every request (including 404s).
-            // Cheap while options pages stay lean — bloat here has global cost.
-            $context['options'] = get_fields('option');
-        }
+        $context['options'] = $this->options();
 
         // wpseo_social is autoloaded, so this adds no query.
         $context['social_profiles'] = defined( 'WPSEO_VERSION' )
@@ -198,6 +211,22 @@ class Site extends TimberSite {
             : array();
 
         return $context;
+    }
+
+    /**
+     * The options page values as templates read them: `{{ options.x }}`.
+     * Always an array, empty when ACF is inactive or the page has no values.
+     * A site shapes a field here (repeater rows cleaned, IDs to objects)
+     * the way a post class shapes a post's fields.
+     *
+     * Loads every options-page field on every request (including 404s), so
+     * keep the options page lean: bloat here has global cost.
+     */
+    public function options(): array {
+        if ( ! function_exists( 'get_fields' ) ) {
+            return array();
+        }
+        return get_fields( 'option' ) ?: array();
     }
 
     public function theme_supports() {
