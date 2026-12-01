@@ -14,6 +14,8 @@
  *   $context['attribution'] = Tatami\Attribution::resolve( $post->ID );
  *   // [ 'state' => 'written_by', 'label' => 'Written by', 'name' => 'Jane Doe', 'url' => 'https://…/jane-doe/' ]
  *
+ *   add_filter( 'tatami/attribution/label', fn( $label, $state ) => 'written_by' === $state ? 'Authored by' : $label, 10, 2 );
+ *
  *   Tatami\Attribution::author( $attribution, 'Acme LLP', 'https://acme.test/' );
  *   // [ 'name' => 'Jane Doe', 'url' => 'https://…/jane-doe/' ] — the Firm for firm and reviewed_by
  *
@@ -48,9 +50,11 @@ class Attribution {
      * @return array{state:string,label:string,name:string,url:?string}
      */
     public static function resolve( int $post_id ): array {
+        $filter = static fn( string $label, string $state ): string => (string) apply_filters( 'tatami/attribution/label', $label, $state );
+
         $firm = [
             'state' => 'firm',
-            'label' => __( 'Written on behalf of', 'tatami' ),
+            'label' => self::label( 'firm', $filter ),
             'name'  => html_entity_decode( get_bloginfo( 'name' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
             'url'   => null,
         ];
@@ -77,10 +81,24 @@ class Attribution {
 
         return [
             'state' => $state,
-            'label' => 'reviewed_by' === $state ? __( 'Reviewed by', 'tatami' ) : __( 'Written by', 'tatami' ),
+            'label' => self::label( $state, $filter ),
             'name'  => $name,
             'url'   => $published ? trailingslashit( get_permalink( $professional_id ) ) : null,
         ];
+    }
+
+    /**
+     * The words printed before the credited name. $filter gets the default
+     * label and the state and returns the label to print; resolve() passes
+     * the `tatami/attribution/label` filter, so every surface agrees.
+     */
+    public static function label( string $state, ?callable $filter = null ): string {
+        $label = match ( $state ) {
+            'written_by'  => __( 'Written by', 'tatami' ),
+            'reviewed_by' => __( 'Reviewed by', 'tatami' ),
+            default       => __( 'Written on behalf of', 'tatami' ),
+        };
+        return $filter ? $filter( $label, $state ) : $label;
     }
 
     /**

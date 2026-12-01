@@ -54,3 +54,14 @@ assert_equal(
     ),
     'author: firm names the Firm and links home'
 );
+
+// --- label() -----------------------------------------------------------------
+
+assert_equal( 'Written by', Attribution::label( 'written_by' ), 'label: written_by default' );
+assert_equal( 'Reviewed by', Attribution::label( 'reviewed_by' ), 'label: reviewed_by default' );
+assert_equal( 'Written on behalf of', Attribution::label( 'firm' ), 'label: firm default' );
+
+$authored = static fn( string $label, string $state ): string => 'written_by' === $state ? 'Authored by' : $label;
+
+assert_equal( 'Authored by', Attribution::label( 'written_by', $authored ), 'label: the filter changes the label' );
+assert_equal( 'Reviewed by', Attribution::label( 'reviewed_by', $authored ), 'label: the filter receives the state' );
