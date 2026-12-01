@@ -1,5 +1,6 @@
 {% from 'macros/image.twig' import image %}
-{% if title %}
+{% set hero_h1 = heading_roles.h1 ?? title %}
+{% if hero_h1 %}
   {# heroClasses / heroBodyClasses let a derivative overlay the body on the
      media (e.g. row-start-1 on both regions for a full-bleed video hero)
      without hand-rolling its own <header>. #}
@@ -25,10 +26,8 @@
           <p>
             {{ heading_roles.label }}
           </p>
-          <h1>{{ heading_roles.h1 }}</h1>
-        {% else %}
-          <h1>{{ title }}</h1>
         {% endif %}
+        <h1>{{ hero_h1 }}</h1>
       {% endblock %}
     </div>
   </header>
