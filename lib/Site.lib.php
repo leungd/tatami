@@ -153,8 +153,8 @@ class Site extends TimberSite {
         return 'users' === $name ? false : $provider;
     }
 
-    public function hide_unpublished_menu_pages( $items ) {
-        return Menus::visible( (array) $items, 'get_post_status' );
+    public function hide_unpublished_menu_pages( array $items ): array {
+        return Menus::visible( $items, 'get_post_status' );
     }
 
     public function disable_xmlrpc_pingbacks( $methods ) {
