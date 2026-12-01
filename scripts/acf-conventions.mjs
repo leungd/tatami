@@ -5,7 +5,8 @@ import { join } from 'node:path';
 // groups. checkGroups() returns one message per violation, empty when they hold.
 // The site prefix is the first segment of the group keys (group_<prefix>_<slug>):
 // the one most of the groups share. Recipes carry SITE there, so the same checks
-// run over them unchanged.
+// run over them unchanged. Legacy keys, listed by the site in acf-legacy-keys.json,
+// skip the prefix rule only, and play no part in inferring the prefix.
 
 const ID_TYPES = ['image', 'gallery', 'post_object', 'relationship'];
 
@@ -24,9 +25,10 @@ const walk = (fields, visit, inRepeater = false) => {
 const prefixOf = (key) =>
   /^group_([A-Za-z0-9]+)_./.exec(key ?? '')?.[1] ?? null;
 
-const sitePrefix = (groups) => {
+const sitePrefix = (groups, legacy) => {
   const counts = new Map();
   for (const group of groups) {
+    if (legacy.has(group.key)) continue;
     const prefix = prefixOf(group.key);
     if (prefix) counts.set(prefix, (counts.get(prefix) ?? 0) + 1);
   }
@@ -58,18 +60,24 @@ const checkParity = (group, recipe) => {
   return problems;
 };
 
-export function checkGroups(groups, recipes = []) {
-  const prefix = sitePrefix(groups) ?? '<prefix>';
+export function checkGroups(groups, recipes = [], legacyKeys = []) {
+  const legacy = new Set(legacyKeys);
+  const prefix = sitePrefix(groups, legacy) ?? '<prefix>';
   const problems = [];
   for (const group of groups) {
     const report = (message) => problems.push(`${group.key}: ${message}`);
     const own = prefixOf(group.key);
-    if (!own) report('the group key is not group_<prefix>_<slug>');
-    else if (own !== prefix)
-      report(`the group key does not start with group_${prefix}_`);
+    if (!legacy.has(group.key)) {
+      if (!own) report('the group key is not group_<prefix>_<slug>');
+      else if (own !== prefix)
+        report(`the group key does not start with group_${prefix}_`);
+    }
 
     walk(group.fields, (field, inRepeater) => {
-      if (!field.key?.startsWith(`field_${prefix}_`)) {
+      if (
+        !legacy.has(field.key) &&
+        !field.key?.startsWith(`field_${prefix}_`)
+      ) {
         report(`${field.key} does not start with field_${prefix}_`);
       }
       if (ID_TYPES.includes(field.type) && field.return_format !== 'id') {
@@ -97,4 +105,9 @@ export function readGroups(dir) {
     .filter((file) => file.endsWith('.json'))
     .sort()
     .map((file) => JSON.parse(readFileSync(join(dir, file), 'utf8')));
+}
+
+export function readLegacyKeys(file) {
+  if (!existsSync(file)) return [];
+  return JSON.parse(readFileSync(file, 'utf8'));
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkGroups, readGroups } from './acf-conventions.mjs';
+import { checkGroups, readGroups, readLegacyKeys } from './acf-conventions.mjs';
 
 const group = (key, fields) => ({ key, title: 'Fixture', fields });
 const field = (key, name, type, extra = {}) => ({ key, name, type, ...extra });
@@ -196,6 +196,51 @@ test('reads the SITE placeholder as the prefix of the recipes themselves', () =>
   assert.deepEqual(checkGroups([recipe], [recipe]), []);
 });
 
+const legacy = group('group_front_page', [
+  field('field_fp_hero_heading', 'hero_heading', 'text'),
+  field('field_fp_hero_image', 'hero_image', 'image', { return_format: 'id' }),
+]);
+const legacyKeys = [
+  'group_front_page',
+  'field_fp_hero_heading',
+  'field_fp_hero_image',
+];
+
+test('passes legacy unprefixed keys listed in the allowlist', () => {
+  const groups = [legacy, group('group_acme_new', [])];
+  assert.deepEqual(checkGroups(groups, [], legacyKeys), []);
+});
+
+test('fails an unprefixed key the allowlist does not list', () => {
+  const groups = [
+    legacy,
+    group('group_acme_new', []),
+    group('group_about_page', [field('field_ab_intro', 'intro', 'text')]),
+  ];
+  assert.deepEqual(checkGroups(groups, [], legacyKeys), [
+    'group_about_page: the group key does not start with group_acme_',
+    'group_about_page: field_ab_intro does not start with field_acme_',
+  ]);
+});
+
+test('fails an allowlisted key that breaks another rule', () => {
+  const broken = group('group_front_page', [
+    field('field_fp_hero_heading', 'hero_heading', 'text', { required: 1 }),
+    field('field_fp_hero_image', 'hero_image', 'image'),
+  ]);
+  assert.deepEqual(checkGroups([broken], [], legacyKeys), [
+    'group_front_page: field_fp_hero_heading is required outside a repeater row',
+    'group_front_page: field_fp_hero_image (image) must set return_format "id"',
+  ]);
+});
+
+test('reads a missing allowlist as empty', () => {
+  assert.deepEqual(
+    readLegacyKeys(new URL('./no-such-file.json', import.meta.url).pathname),
+    [],
+  );
+});
+
 test('the site field groups and the recipes keep the house ACF conventions', () => {
   const recipes = readGroups(
     new URL('../recipes/acf/', import.meta.url).pathname,
@@ -203,5 +248,8 @@ test('the site field groups and the recipes keep the house ACF conventions', () 
   const site = readGroups(new URL('../acf-json/', import.meta.url).pathname);
   assert.ok(recipes.length > 0);
   assert.deepEqual(checkGroups(recipes, recipes), []);
-  assert.deepEqual(checkGroups(site, recipes), []);
+  const legacyKeys = readLegacyKeys(
+    new URL('../acf-legacy-keys.json', import.meta.url).pathname,
+  );
+  assert.deepEqual(checkGroups(site, recipes, legacyKeys), []);
 });
