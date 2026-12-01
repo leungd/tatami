@@ -16,6 +16,7 @@
  *
  *   {% set category = post.primary_category %}
  *   {% if category %}<a href="{{ category.link }}">{{ category.name|decode_entities }}</a>{% endif %}
+ *   {% set attribution = post.attribution %}
  *
  * @package  WordPress
  * @subpackage  Tatami
@@ -43,5 +44,13 @@ class Post extends TimberPost {
         $categories = get_the_category( $this->ID );
 
         return $categories ? Timber::get_term( $categories[0] ) : null;
+    }
+
+    /**
+     * The post's public credit, from Tatami\Attribution::resolve():
+     * `{ state, label, name, url }`.
+     */
+    public function attribution(): array {
+        return Attribution::resolve( $this->ID );
     }
 }

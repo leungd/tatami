@@ -11,6 +11,7 @@ class Site extends TimberSite {
         add_action( 'init', array( $this, 'register_post_types' ) );
         add_action( 'init', array( $this, 'register_taxonomies' ) );
         add_action( 'template_redirect', array( $this, 'disable_author_archives' ) );
+        add_action( 'template_redirect', array( $this, 'disable_tag_and_date_archives' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'hide_acf_grouped_labels' ) );
         add_action( 'admin_menu', array( $this, 'remove_comments_admin_menu' ) );
 
@@ -36,6 +37,11 @@ class Site extends TimberSite {
         // The WordPress user is never public: no user list for visitors.
         add_filter( 'rest_endpoints', array( $this, 'hide_users_endpoints' ) );
         add_filter( 'wp_sitemaps_add_provider', array( $this, 'remove_users_sitemap' ), 10, 2 );
+
+        // Draft and private pages drop out of menus. wp_nav_menu_objects runs
+        // for wp_nav_menu() and Timber menus but not the admin menu editor, so
+        // the item stays in the menu and returns when the page is published.
+        add_filter( 'wp_nav_menu_objects', array( $this, 'hide_unpublished_menu_pages' ) );
 
         // WP's the_title chain entity-encodes output (convert_chars encodes
         // ampersands; wptexturize emits numeric references for quotes/dashes);
@@ -115,6 +121,21 @@ class Site extends TimberSite {
     }
 
     /**
+     * Tag and date archives are thin pages that only repeat posts listed
+     * elsewhere — 404 them so they are never indexed. A site that needs them
+     * removes this hook; archive.php already titles both.
+     */
+    public function disable_tag_and_date_archives(): void {
+        if ( ! is_tag() && ! is_date() ) {
+            return;
+        }
+        global $wp_query;
+        $wp_query->set_404();
+        status_header( 404 );
+        nocache_headers();
+    }
+
+    /**
      * Gated on edit_posts, not list_users: editors lack list_users, and the
      * block editor looks users up as them.
      */
@@ -129,6 +150,10 @@ class Site extends TimberSite {
     // Core's sitemap (live only without Yoast) lists author archives by login slug.
     public function remove_users_sitemap( $provider, $name ) {
         return 'users' === $name ? false : $provider;
+    }
+
+    public function hide_unpublished_menu_pages( $items ) {
+        return Menus::visible( (array) $items, 'get_post_status' );
     }
 
     public function disable_xmlrpc_pingbacks( $methods ) {

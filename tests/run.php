@@ -12,11 +12,19 @@ if ( PHP_SAPI !== 'cli' ) {
     exit;
 }
 
+// WordPress's translation function on a site with no translations loaded.
+if ( ! function_exists( '__' ) ) {
+    function __( string $text, string $domain = 'default' ): string {
+        return $text;
+    }
+}
+
 require_once __DIR__ . '/../lib/Schema.lib.php';
 require_once __DIR__ . '/../lib/SocialProfiles.lib.php';
 require_once __DIR__ . '/../lib/Attribution.lib.php';
 require_once __DIR__ . '/../lib/Faqs.lib.php';
 require_once __DIR__ . '/../lib/Twig.lib.php';
+require_once __DIR__ . '/../lib/Menus.lib.php';
 
 $failures = [];
 $passes   = 0;
