@@ -20,15 +20,45 @@ namespace Tatami;
 class Menus {
 
     /**
-     * @param object[] $items     Menu items (`type`, `object`, `object_id`).
+     * A dropped item takes all its descendants (by `menu_item_parent`) with it,
+     * and a kept item left with no children loses `menu-item-has-children`,
+     * which WordPress adds before this filter runs.
+     *
+     * @param object[] $items     Menu items (`ID`, `type`, `object`, `object_id`, `menu_item_parent`, `classes`).
      * @param callable $status_of Post ID → post status.
-     * @return object[] The kept items, keys preserved.
+     * @return object[] The kept items, keys preserved; an item whose classes change is a copy.
      */
     public static function visible( array $items, callable $status_of ): array {
-        return array_filter(
-            $items,
-            fn( $item ) => ! ( 'post_type' === $item->type && 'page' === $item->object )
-                || 'publish' === $status_of( (int) $item->object_id )
+        $parent_of = [];
+        $shown     = [];
+        foreach ( $items as $item ) {
+            $parent_of[ (int) $item->ID ] = (int) $item->menu_item_parent;
+            $shown[ (int) $item->ID ]     = ! ( 'post_type' === $item->type && 'page' === $item->object )
+                || 'publish' === $status_of( (int) $item->object_id );
+        }
+
+        $visible = function ( int $id ) use ( $parent_of, $shown ): bool {
+            for ( ; $id; $id = $parent_of[ $id ] ?? 0 ) {
+                if ( ! ( $shown[ $id ] ?? true ) ) {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        $kept    = array_filter( $items, fn( $item ) => $visible( (int) $item->ID ) );
+        $parents = array_flip( array_map( fn( $item ) => (int) $item->menu_item_parent, $kept ) );
+
+        return array_map(
+            function ( $item ) use ( $parents ) {
+                if ( isset( $parents[ (int) $item->ID ] ) || ! in_array( 'menu-item-has-children', $item->classes, true ) ) {
+                    return $item;
+                }
+                $item          = clone $item;
+                $item->classes = array_values( array_diff( $item->classes, [ 'menu-item-has-children' ] ) );
+                return $item;
+            },
+            $kept
         );
     }
 }
