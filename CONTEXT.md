@@ -61,7 +61,7 @@ A rule every Derivative follows that no Base code enforces, such as how fields a
 _Avoid_: Best practice, guideline
 
 **House helper**:
-A Twig filter or function the Base registers for every Derivative (`|tel`, `|decode_entities`, `primary_category()`), so no site writes its own. Its name is reserved: a site never registers a filter or function by that name.
+A Twig filter or function the Base registers for every Derivative (`|tel`, `|decode_entities`), so no site writes its own. Its name is reserved: a site never registers a filter or function by that name. A fact about one post is not a House helper but a method on its Post class.
 _Avoid_: House filter, custom filter
 
 **Base plumbing**:
@@ -73,7 +73,7 @@ The parts of a Derivative the site is expected to change freely.
 _Avoid_: Custom code, overrides
 
 **Post class**:
-The PHP class Timber builds for every post of one type, carrying methods that turn the post's raw fields into what templates present (cleaned rows, linked posts). It is Site surface: the Base ships one for the Professional, and a site adds its own methods and classes.
+The PHP class Timber builds for every post of one type, carrying methods that turn the post's raw fields into what templates present (cleaned rows, linked posts). It is Site surface: the Base ships one for blog posts and one for the Professional, and a site adds its own methods and classes.
 _Avoid_: Model, presenter, view model
 
 **Host**:

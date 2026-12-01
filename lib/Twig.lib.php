@@ -1,19 +1,17 @@
 <?php
 /**
- * House Twig helpers: the filters and functions every derivative needs,
- * registered once here so no site re-implements them. Each is a static
- * function; the pure ones are tested in tests/run.php. This class only
- * registers them on `timber/twig`. Site-only helpers go in
- * Tatami\Site::add_to_twig().
+ * House Twig helpers: the filters every derivative needs, registered once
+ * here so no site re-implements them. Each is a pure static function, tested
+ * in tests/run.php; this class only registers them on `timber/twig`.
+ * Site-only helpers go in Tatami\Site::add_to_twig(); a fact about a post is
+ * a method on its post class, not a helper.
  *
- * Twig refuses a second filter or function of the same name ("Filter "tel" is
- * already registered"), so a site that also registers a house helper fails on
- * every page until it deletes its own. Filters and functions are separate
- * namespaces: a site *filter* named like a house *function* does not clash.
+ * Twig refuses a second filter of the same name ("Filter "tel" is already
+ * registered"), so a site that also registers a house helper fails on every
+ * page until it deletes its own.
  *
  *   <a href="{{ options.phone_number|tel }}">{{ options.phone_number }}</a>
  *   {{ term.name|decode_entities }}
- *   {% set category = primary_category(post) %}{{ category ? category.name|decode_entities }}
  *
  * @package  WordPress
  * @subpackage  Tatami
@@ -21,11 +19,8 @@
 
 namespace Tatami;
 
-use Timber\Term;
-use Timber\Timber;
 use Twig\Environment;
 use Twig\TwigFilter;
-use Twig\TwigFunction;
 
 class Twig {
     public function __construct() {
@@ -35,7 +30,6 @@ class Twig {
     public function register( Environment $twig ): Environment {
         $twig->addFilter( new TwigFilter( 'tel', [ self::class, 'tel' ] ) );
         $twig->addFilter( new TwigFilter( 'decode_entities', [ self::class, 'decode_entities' ] ) );
-        $twig->addFunction( new TwigFunction( 'primary_category', [ self::class, 'primary_category' ] ) );
 
         return $twig;
     }
@@ -76,24 +70,5 @@ class Twig {
      */
     public static function decode_entities( $text ): string {
         return html_entity_decode( (string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-    }
-
-    /**
-     * A post's one category to show: Yoast's primary category when Yoast is
-     * active and that term still exists, else the post's first category.
-     * Takes a Timber post, a WP_Post or an ID; null when it has none.
-     */
-    public static function primary_category( $post ): ?Term {
-        $post_id = is_object( $post ) ? (int) $post->ID : (int) $post;
-
-        $primary_id = function_exists( 'yoast_get_primary_term_id' ) ? (int) yoast_get_primary_term_id( 'category', $post_id ) : 0;
-        $primary    = $primary_id ? Timber::get_term( $primary_id ) : null;
-        if ( $primary instanceof Term && 'category' === $primary->taxonomy ) {
-            return $primary;
-        }
-
-        $categories = get_the_category( $post_id );
-
-        return $categories ? Timber::get_term( $categories[0] ) : null;
     }
 }

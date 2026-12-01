@@ -46,6 +46,7 @@ Vocabulary (Firm, Professional, Service, Host, House tool, Base plumbing, Site s
 functions.php          → Bootstraps everything (autoload, init Timber, instantiate classes)
 lib/Site.lib.php       → Tatami\Site class (extends Timber\Site) — CPTs, taxonomies, context, hooks, hardening
 lib/Queries.lib.php    → Tatami\Queries class — reusable Timber queries (featured images, services, etc.)
+lib/Post.lib.php       → Tatami\Post — the Timber post class for a blog post (primary_category())
 lib/Professional.lib.php → Tatami\Professional — the Timber post class for a Professional; shapes its fields for Twig
 lib/Assets.lib.php     → Asset enqueueing via Vite integration
 lib/Vite.lib.php       → Tatami\Vite — Vite ↔ WordPress bridge (dev server detection, manifest reading)
@@ -53,7 +54,7 @@ lib/Schema.lib.php     → Tatami\Schema — extends Yoast's schema graph (pure 
 lib/Attribution.lib.php → Tatami\Attribution — a blog post's public credit (Firm / Written by / Reviewed by); base plumbing
 lib/SocialProfiles.lib.php → Tatami\SocialProfiles — the Firm's social profiles from Yoast Site representation (pure); base plumbing
 lib/Faqs.lib.php       → Tatami\Faqs — the FAQs blocks: registration, render, schema facts; base plumbing
-lib/Twig.lib.php       → Tatami\Twig — the house Twig helpers (|tel, |decode_entities, primary_category()); base plumbing
+lib/Twig.lib.php       → Tatami\Twig — the house Twig helpers (|tel, |decode_entities), pure and tested; base plumbing
 blocks/                → block.json per theme block (faqs, faq) and the unbuilt editor script and editor styles
 views/                 → All Twig templates
   base.twig            → Root HTML shell — all page templates extend this, directly or through page.twig
@@ -115,10 +116,11 @@ Comment only to record something the code cannot state for itself — a non-obvi
 6. If its templates need computed data from its fields, give it a post class (see "Shape per-post data"), not a router
 
 ### Shape per-post data (post classes)
-PHP prepares data; Twig presents it. Anything computed about a post — normalizing a repeater, filtering, joining, fallbacks — is a method on that post type's class (`Tatami\Professional extends Timber\Post`), registered in `Tatami\Site::post_classes()` through `timber/post/classmap`. Timber builds the class wherever it loads the post, so the method works on the single page, in lists and through relationships alike, and no `single-{post_type}.php` router or post-type branch in `single.php` is needed to shape it.
-- A method is named after the field it shapes and always returns its documented type — an array, empty when the field is blank or ACF is inactive; never a row count or `false`. Same name means it shadows Timber's magic meta lookup: `post.services` is the method, `post.meta('services')` the raw value. PHP calls it as `$post->services()`: the property `$post->services` is Timber's raw meta read, and caching it hides the method from Twig for the rest of the request.
+PHP prepares data; Twig presents it. Anything computed about a post — normalizing a repeater, filtering, joining, fallbacks — is a method on that post type's class (`Tatami\Post` for blog posts, `Tatami\Professional` for Professionals, each extending `Timber\Post`), registered in `Tatami\Site::post_classes()` through `timber/post/classmap`. Timber builds the class wherever it loads the post, so the method works on the single page, in lists and through relationships alike, and no `single-{post_type}.php` router or post-type branch in `single.php` is needed to shape it.
+- A method is named after the field it shapes and always returns its documented type — an array, empty when the field is blank or ACF is inactive; never a row count or `false`. A method shadows Timber's magic meta lookup of the same name: `post.services` is the method, `post.meta('services')` the raw value. PHP calls it as `$post->services()`: the property `$post->services` is Timber's raw meta read, and caching it hides the method from Twig for the rest of the request.
 - The class holds facts about the post itself: its fields and the posts they link to. Data that depends on the page showing it (Related Posts, other Professionals) stays in the router, through `Tatami\Queries`.
-- `lib/Professional.lib.php` ships methods for the Professional recipe's fields; the site adds its own there. A site gives another post type a class only when its templates need computed data, and maps it in `post_classes()`.
+- `lib/Post.lib.php` ships `primary_category()`: a post's one category to show, as a `Timber\Term` or `null` — Yoast's primary category when Yoast is active and the term still resolves to a category, else the post's first category. Templates read `post.primary_category` and print `category.name|decode_entities`.
+- `lib/Professional.lib.php` ships methods for the Professional recipe's fields. The site adds its own methods to either class. A site gives another post type a class only when its templates need computed data, and maps it in `post_classes()`.
 
 In Twig, read a field or method directly; `{% set %}` an alias only when the template reads it more than once (methods aren't cached, so this also saves the repeat query). Presentation config — a list of sections for an on-page nav — stays in Twig, and its conditions read data rather than recompute it. Repeated markup becomes a macro, partial or `embed` (see "Add a Twig macro"), never a class string held in a `{% set %}`.
 
@@ -215,12 +217,11 @@ Pick the shape by asset class:
 Sanctioned sources: **Lucide** for UI glyphs (ISC, `lucide-static`) and **Simple Icons** for brand/social marks (CC0). Their scopes are non-overlapping by design — Lucide ships no brand logos. Two expectations to hold: brand marks are trademarks (nominative use is fine) and can be pulled upstream (LinkedIn was), so the occasional hand-drawn fallback is normal; and Lucide (outline) won't stroke-match Simple Icons (solid) — that mismatch is expected, not a bug.
 
 ### House Twig helpers
-`Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters and functions every site needs on `timber/twig`, each a static method; the pure ones (`tel`, `decode_entities`) are tested in `tests/run.php`:
+`Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters every site needs on `timber/twig`. Each is a pure static function tested in `tests/run.php`:
 - `|tel` — a phone number as written → the **whole** href: `"(519) 821-5465 ext. 204"` → `tel:+15198215465,204`. Ten digits (or eleven starting with 1) get `+1`; a number entered with `+` keeps its country code; anything from the first letter on is the extension, dialled after a comma. No digits → `""`. Write `href="{{ phone|tel }}"` inside the field's `{% if %}` — never `href="tel:{{ phone|tel }}"` (`pnpm lint` fails it).
 - `|decode_entities` — text WordPress stores entity-encoded (term names, option values) decoded, so autoescape encodes it exactly once: `{{ term.name|decode_entities }}`.
-- `primary_category(post)` — a function, not a filter: the post's one category to show, as a `Timber\Term`, or `null`. Yoast's primary category when Yoast is active and the term still exists, else the post's first category. Print its name decoded: `{% set category = primary_category(post) %}{% if category %}{{ category.name|decode_entities }}{% endif %}`.
 
-Before adding a Twig filter or function, check this list. `Tatami\Site::add_to_twig()` is for helpers only this site needs; a helper a second site needs belongs in the base — open an issue on `leungd/tatami` (see "Issue tracker"), never copy it into a second site's `Site.lib.php`. A site never registers a house helper's name: Twig refuses a second filter, or a second function, of the same name, and every page fails until one is deleted. Filters and functions are separate namespaces, so a site *filter* named like a house *function* raises no error and silently keeps running — delete it all the same.
+Before adding a Twig filter or function, check this list, and whether it is really a fact about one post — then it is a method on the post class ("Shape per-post data"), such as `post.primary_category`, not a helper. `Tatami\Site::add_to_twig()` is for helpers only this site needs; a helper a second site needs belongs in the base — open an issue on `leungd/tatami` (see "Issue tracker"), never copy it into a second site's `Site.lib.php`. A site never registers a house helper's name: Twig refuses a second filter of the same name, and every page fails until one is deleted.
 
 ### Add global context
 Edit `add_to_context()` in `lib/Site.lib.php`. Available everywhere in Twig:
@@ -265,7 +266,7 @@ Self-hosted fonts (the default):
 
 Hosted fonts that can't be self-hosted (Adobe Fonts / Typekit): register their own `wp_enqueue_style` in `Site.lib.php` — never by editing `Assets.lib.php`.
 
-The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Faqs.lib.php` + `Twig.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
+The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Faqs.lib.php` + `Twig.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `Post.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
 
 ### Add brand colors
 Define in `src/css/tailwind.css` under `@theme`:
@@ -363,7 +364,7 @@ templating can't solve:
   `{% embed %}` for fragments that wrap caller-supplied markup (cards with slots, callouts)
 - Access post data via Timber objects: `{{ post.title }}`, `{{ post.content }}`, `{{ post.thumbnail }}`
 - Access ACF fields via: `{{ post.meta('field_name') }}` or `{{ options.field_name }}` (see `docs/acf-fields.md`)
-- Use Twig filters for display logic: `{{ post.date | date('F j, Y') }}`; the house helpers (`|tel`, `|decode_entities`, `primary_category()`) are under "House Twig helpers"
+- Use Twig filters for display logic: `{{ post.date | date('F j, Y') }}`; the house helpers (`|tel`, `|decode_entities`) are under "House Twig helpers"
 - Never put PHP logic in Twig — data transformation is a method on the post class (see "Shape per-post data") or, for page context, the router
 - `pnpm format` formats all Twig templates except `views/base.twig` and `views/header.twig`,
   listed in `.prettierignore` — the Twig plugin's parser cannot handle `base.twig`'s dynamic

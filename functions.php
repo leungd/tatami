@@ -12,6 +12,7 @@ require_once __DIR__ . '/lib/Assets.lib.php';
 require_once __DIR__ . '/lib/Queries.lib.php';
 require_once __DIR__ . '/lib/SocialProfiles.lib.php';
 require_once __DIR__ . '/lib/Site.lib.php';
+require_once __DIR__ . '/lib/Post.lib.php';
 require_once __DIR__ . '/lib/Professional.lib.php';
 require_once __DIR__ . '/lib/Attribution.lib.php';
 require_once __DIR__ . '/lib/Faqs.lib.php';

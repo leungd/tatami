@@ -68,6 +68,7 @@ class Site extends TimberSite {
      */
     public function post_classes( array $classmap ): array {
         return array(
+            'post'                               => Post::class,
             Schema::post_types()['professional'] => Professional::class,
         ) + $classmap;
     }
@@ -217,9 +218,8 @@ class Site extends TimberSite {
      * @param Twig\Environment $twig get extension.
      */
     public function add_to_twig( $twig ) {
-        // Site-only filters and functions. House helpers (|tel, |decode_entities,
-        // primary_category()) are registered by Tatami\Twig; registering one again
-        // here is a fatal error.
+        // Site-only filters and functions. House helpers (|tel, |decode_entities)
+        // are registered by Tatami\Twig; registering one again here is a fatal error.
 
         return $twig;
     }

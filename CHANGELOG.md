@@ -4,23 +4,24 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 
 ## 7.5.1 — 2026-12-01
 
-- House Twig helpers live in the base. `Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters `|tel` and `|decode_entities` and the function `primary_category()` on `timber/twig`; the two filters are pure functions tested in `tests/run.php`.
+- House Twig helpers live in the base. `Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters `|tel` and `|decode_entities` on `timber/twig`; each is a pure function tested in `tests/run.php`.
   - `|tel` returns the whole href: `"(519) 821-5465 ext. 204"` → `tel:+15198215465,204`. Ten digits (or eleven starting with 1) get `+1`, a leading `+` keeps its country code, anything from the first letter on is an extension after a comma pause, and no digits returns `""`.
   - `|decode_entities` decodes text WordPress stored entity-encoded (term names), so autoescape encodes it once.
-  - `primary_category(post)` returns the post's category to show as a `Timber\Term`, or `null`: Yoast's primary category when Yoast is active and the term still exists, else the post's first category.
+- `Tatami\Post` (`lib/Post.lib.php`, site surface) is the Timber post class for blog posts, mapped for `post` in `Tatami\Site::post_classes()`. `post.primary_category` is the post's one category to show, as a `Timber\Term` or `null`: Yoast's primary category when Yoast is active and the term still resolves to a category, else the post's first category. In PHP, call `$post->primary_category()`, with parentheses, as for `Tatami\Professional`.
 - `pnpm lint` fails a template that writes a literal `tel:` before `|tel` (`tel-check`).
-- AGENTS.md: "House Twig helpers". Check the list before adding a filter or function; a helper a second site needs goes to the base through an issue, never into a second site's `Site.lib.php`. `CONTEXT.md` defines **House helper**.
+- AGENTS.md: "House Twig helpers". Check the list before adding a filter or function, and make a fact about one post a post-class method instead; a helper a second site needs goes to the base through an issue, never into a second site's `Site.lib.php`. `CONTEXT.md` defines **House helper**.
 
-**Upgrade** — Twig refuses two filters, or two functions, with the same name, so a site that keeps its own `tel` or `decode_entities` filter or `primary_category` function fails on every page (`Filter "tel" is already registered`) until step 1 is done. The base's helper is the one that stays. A site `primary_category` *filter* raises no error, because filters and functions are separate namespaces; step 5 removes it.
+**Upgrade** — Twig refuses two filters with the same name, so a site that keeps its own `tel` or `decode_entities` filter fails on every page (`Filter "tel" is already registered`) until step 1 is done. The base's filter is the one that stays. The base registers no `primary_category` filter or function, so a site's own one raises no error and keeps running unnoticed; step 1 deletes it by name.
 
-1. Delete the site's own `tel` and `decode_entities` filters and `primary_category` function or filter from `Tatami\Site::add_to_twig()`, and any method they call, such as `tel_href()` or `primary_category()`.
+1. Delete from `Tatami\Site::add_to_twig()` the site's own `tel` and `decode_entities` filters and its `primary_category` filter or function, and any method they call, such as `tel_href()` or `primary_category()`.
 2. Run `pnpm lint`. For each `tel-check` hit, change `href="tel:{{ x|tel }}"` to `href="{{ x|tel }}"`. Fix one hit and run it again: the check reports the first hit in each file.
 3. Replace the other ways the site builds a phone link with `href="{{ x|tel }}"`: a `replace({…})` map after a literal `tel:`, a `preg_replace` in a router or `add_to_context()` that builds a `tel:` href (delete the context variable with it), or a hand-built `tel:` with an extension. The link must sit inside a check that the field is set, because an empty field gives `href=""`.
 4. Check one phone link on the site. Each now dials `+1` plus the number (a number entered with `+` keeps its own code), and an extension follows a comma.
-5. Search `views/` for `primary_category`. The base function returns a `Timber\Term`, or `null`.
-   - `post|primary_category` (a site filter) becomes `primary_category(post)`.
-   - A site function that returned the name as a string: wherever the result is printed, `{{ category }}` becomes `{{ category.name|decode_entities }}`. A truthiness check such as `{% if category %}` keeps working.
+5. Search `views/` for `primary_category`. Every use becomes the method `x.primary_category`, which returns a `Timber\Term` or `null`.
+   - `primary_category(x)` (a site function) and `x|primary_category` (a site filter) both become `x.primary_category`.
+   - Where the old helper returned the name as a string, a printed `{{ category }}` becomes `{{ category.name|decode_entities }}`. A truthiness check such as `{% if category %}` keeps working.
    - Uses that already read `category.name` or `category.link` need no change.
+6. A site with its own `timber/post/classmap` entry for `post`, or a class extending `Timber\Post` for blog posts: fold it into `post_classes()` and `Tatami\Post`. Expect a merge conflict in `post_classes()` and in `functions.php`'s require list; keep both sides.
 
 ## 7.5.0 — 2026-12-01
 
