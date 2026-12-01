@@ -2,6 +2,11 @@
 
 One entry per version, newest first. **Upgrade** lists what a derivative does by hand when it pulls that version; a version without it needs nothing. A derivative that skips versions works through every Upgrade list between its version and the new one, oldest first.
 
+## 8.0.1 — 2026-12-01
+
+- Development dependencies updated for open security advisories: `vite` to 8.4, and transitive `cross-spawn`, `brace-expansion`, `js-yaml`, `postcss` and `source-map-js` to patched versions. `@tailwindcss/typography` pins a vulnerable `postcss-selector-parser`, so `package.json` overrides it to `^6.1.5`. All of these run only at build time; nothing reaches WP Engine but `build/`, and the built CSS is unchanged.
+- `docs/acf-fields.md`: a field's instructions may say what structured data it feeds, which the content team can't tell from the label.
+
 ## 8.0.0 — 2026-12-01
 
 - The `<h1>` is the post's Heading, else its title; Derivatives keep their own notes in `SITE.md`; the conventions the Derivative audit found silent are written down, and the pieces sites kept rebuilding ship in the base. Major, because the Page shell's `hero_title_tag` setting is retired.
