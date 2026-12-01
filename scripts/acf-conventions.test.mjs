@@ -54,7 +54,15 @@ test('passes media and relational fields that return IDs', () => {
       field('field_acme_g_people', 'people', 'relationship', {
         return_format: 'id',
       }),
+      field('field_acme_g_brochure', 'brochure', 'file', {
+        return_format: 'id',
+      }),
+      field('field_acme_g_topics', 'topics', 'taxonomy', {
+        return_format: 'id',
+      }),
+      field('field_acme_g_editor', 'editor', 'user', { return_format: 'id' }),
       field('field_acme_g_cta', 'cta', 'link', { return_format: 'array' }),
+      field('field_acme_g_next', 'next', 'page_link'),
     ]),
   ];
   assert.deepEqual(checkGroups(groups), []);
@@ -65,11 +73,21 @@ test('fails media and relational fields that return objects or rely on the defau
     group('group_acme_g', [
       field('field_acme_g_photo', 'photo', 'image', { return_format: 'array' }),
       field('field_acme_g_people', 'people', 'relationship'),
+      field('field_acme_g_brochure', 'brochure', 'file', {
+        return_format: 'url',
+      }),
+      field('field_acme_g_topics', 'topics', 'taxonomy', {
+        return_format: 'object',
+      }),
+      field('field_acme_g_editor', 'editor', 'user'),
     ]),
   ];
   assert.deepEqual(checkGroups(groups), [
     'group_acme_g: field_acme_g_photo (image) must set return_format "id"',
     'group_acme_g: field_acme_g_people (relationship) must set return_format "id"',
+    'group_acme_g: field_acme_g_brochure (file) must set return_format "id"',
+    'group_acme_g: field_acme_g_topics (taxonomy) must set return_format "id"',
+    'group_acme_g: field_acme_g_editor (user) must set return_format "id"',
   ]);
 });
 

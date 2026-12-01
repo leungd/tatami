@@ -8,7 +8,15 @@ import { join } from 'node:path';
 // run over them unchanged. Legacy keys, listed by the site in acf-legacy-keys.json,
 // skip the prefix rule only, and play no part in inferring the prefix.
 
-const ID_TYPES = ['image', 'gallery', 'post_object', 'relationship'];
+const ID_TYPES = [
+  'image',
+  'gallery',
+  'file',
+  'post_object',
+  'relationship',
+  'taxonomy',
+  'user',
+];
 
 const childrenOf = (field) => [
   ...(field.sub_fields ?? []),
