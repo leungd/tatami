@@ -2,6 +2,19 @@
 
 One entry per version, newest first. **Upgrade** lists what a derivative does by hand when it pulls that version; a version without it needs nothing. A derivative that skips versions works through every Upgrade list between its version and the new one, oldest first.
 
+## 7.5.0 — 2026-12-01
+
+- Per-post data is shaped in PHP, not Twig. `Tatami\Professional` (`lib/Professional.lib.php`, site surface) is the Timber post class for the Professional post type, registered through `timber/post/classmap` in `Tatami\Site::post_classes()` and keyed by `Schema::post_types()`. It applies wherever Timber loads a Professional. Its methods shadow the magic meta lookup of the same name: `post.education` (rows with a school, trimmed), `post.services` (published Service posts, not IDs) and `post.profile_links` (URL strings, not rows). `post.meta('…')` still returns the raw value.
+- AGENTS.md: "Shape per-post data (post classes)". Computed data is a post-class method; page context stays in the router through `Tatami\Queries`; Twig aliases only what it reads twice; a class string in a `{% set %}` is markup that wants extracting. `CONTEXT.md` defines **Post class**.
+
+**Upgrade** — no output changes on a site that reads these fields through `post.meta('…')`.
+
+1. Expect merge conflicts in `lib/Site.lib.php` (the constructor's filters, and `post_classes()` added after `register_taxonomies()`) and in `functions.php` (its require list). Keep both sides.
+2. A site with its own `timber/post/classmap` filter or a class extending `Timber\Post` for Professionals: fold it into `post_classes()` and `Tatami\Professional`.
+3. Search `views/` and `lib/` for magic reads on a Professional (`.services`, `.education`, `.profile_links`, `->services` and so on, not `meta('…')`). `services` now yields Service posts, so drop any `Timber.get_post`/`get_posts`/`get_permalink` wrapped around it. `profile_links` yields strings, so `link.url` becomes `link`. `education` drops rows without a school.
+4. A site whose `education`, `services` or `profile_links` field is not the recipe's type (an `education` WYSIWYG, say): delete that method from its `lib/Professional.lib.php`, so `post.education` reads the field again instead of returning `[]`.
+5. Optional, the next time a Professional template is touched: replace its normalizing `{% set %}`s (`x is iterable ? x : []`, filters, joins) with `post.education` and the like, or with new methods on `Tatami\Professional`. Then delete a `single-professional.php` router or a professional branch in `single.php` that only shaped the post's own fields. Page context (related posts, other Professionals) stays in the router.
+
 ## 7.4.0 — 2026-11-30
 
 - The Professional recipe adds an `education` repeater (`school`, `degree`, `year`). `Tatami\Schema` adds each distinct school to the Person as `alumniOf` (an EducationalOrganization). See `docs/schema.md`.

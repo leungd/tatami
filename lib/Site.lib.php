@@ -18,6 +18,7 @@ class Site extends TimberSite {
         add_filter( 'timber/context', array( $this, 'add_to_context' ) );
         add_filter( 'timber/twig', array( $this, 'add_to_twig' ) );
         add_filter( 'timber/twig/environment/options', array( $this, 'set_twig_environment_options' ) );
+        add_filter( 'timber/post/classmap', array( $this, 'post_classes' ) );
 
         // Timber substitutes the password form for protected posts' content.
         add_filter( 'timber/post/content/show_password_form_for_protected', '__return_true' );
@@ -59,6 +60,16 @@ class Site extends TimberSite {
      */
     public function register_taxonomies() {
 
+    }
+
+    /**
+     * The Timber post class for each post type whose data is shaped in PHP.
+     * Keyed by Schema::post_types() so a legacy post type name still maps.
+     */
+    public function post_classes( array $classmap ): array {
+        return array(
+            Schema::post_types()['professional'] => Professional::class,
+        ) + $classmap;
     }
 
     /**

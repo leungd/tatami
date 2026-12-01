@@ -46,6 +46,7 @@ Vocabulary (Firm, Professional, Service, Host, House tool, Base plumbing, Site s
 functions.php          → Bootstraps everything (autoload, init Timber, instantiate classes)
 lib/Site.lib.php       → Tatami\Site class (extends Timber\Site) — CPTs, taxonomies, context, hooks, hardening
 lib/Queries.lib.php    → Tatami\Queries class — reusable Timber queries (featured images, services, etc.)
+lib/Professional.lib.php → Tatami\Professional — the Timber post class for a Professional; shapes its fields for Twig
 lib/Assets.lib.php     → Asset enqueueing via Vite integration
 lib/Vite.lib.php       → Tatami\Vite — Vite ↔ WordPress bridge (dev server detection, manifest reading)
 lib/Schema.lib.php     → Tatami\Schema — extends Yoast's schema graph (pure core + WordPress adapter); base plumbing
@@ -110,6 +111,15 @@ Comment only to record something the code cannot state for itself — a non-obvi
 3. Create `single-{post_type}.twig` in `views/`
 4. If you need archive pages, create `archive-{post_type}.twig`
 5. Add the PHP router file (e.g., `single-{post_type}.php`) only if you need custom context beyond what `single.php` provides — usually you don't
+6. If its templates need computed data from its fields, give it a post class (see "Shape per-post data"), not a router
+
+### Shape per-post data (post classes)
+PHP prepares data; Twig presents it. Anything computed about a post — normalizing a repeater, filtering, joining, fallbacks — is a method on that post type's class (`Tatami\Professional extends Timber\Post`), registered in `Tatami\Site::post_classes()` through `timber/post/classmap`. Timber builds the class wherever it loads the post, so the method works on the single page, in lists and through relationships alike, and no `single-{post_type}.php` router or post-type branch in `single.php` is needed to shape it.
+- A method is named after the field it shapes and always returns its documented type — an array, empty when the field is blank or ACF is inactive; never a row count or `false`. Same name means it shadows Timber's magic meta lookup: `post.services` is the method, `post.meta('services')` the raw value.
+- The class holds facts about the post itself: its fields and the posts they link to. Data that depends on the page showing it (Related Posts, other Professionals) stays in the router, through `Tatami\Queries`.
+- `lib/Professional.lib.php` ships methods for the Professional recipe's fields; the site adds its own there. A site gives another post type a class only when its templates need computed data, and maps it in `post_classes()`.
+
+In Twig, read a field or method directly; `{% set %}` an alias only when the template reads it more than once (methods aren't cached, so this also saves the repeat query). Presentation config — a list of sections for an on-page nav — stays in Twig, and its conditions read data rather than recompute it. Repeated markup becomes a macro, partial or `embed` (see "Add a Twig macro"), never a class string held in a `{% set %}`.
 
 ### Add a page template
 1. Create `page-{slug}.twig` in `views/` — `page.php` auto-resolves it by slug
@@ -192,7 +202,8 @@ Rules:
 
 Extract the *markup*, never the styling. A long utility string is a signal to reach
 for one of the above, not to write a CSS class — the utilities stay just as visible,
-only in one place.
+only in one place. Nor is it a `{% set %}` holding a class string: that is the same
+extraction done in the wrong place.
 
 ### Icons & SVG assets
 Pick the shape by asset class:
@@ -224,7 +235,7 @@ public function add_to_context($context) {
 
 ### ACF fields (house conventions)
 
-ACF Pro only (never Secure Custom Fields), and always optional — guard in PHP, guard on truthiness in Twig. **`acf-json/` is the sole author**: hand-written minimal JSON, never the admin field-group editor, no PHP registration. Group keys `group_<site>_<slug>`, field keys `field_<site>_<abbrev>_<name>`; field *names* stay unprefixed and are never renamed on a live site. Media and relational fields return IDs; textareas render with `|nl2br`; WYSIWYG (basic toolbar) is the only per-post field rendered `|raw`. No `required` fields except inside a repeater row; never nest repeaters. Twig reads `post.meta('name')` once per repeater; routers never call `get_field()`. House-tool groups start from `recipes/acf/` — copy into `acf-json/`, replace `SITE`. Full conventions, modeling rules, and the options page: `docs/acf-fields.md`.
+ACF Pro only (never Secure Custom Fields), and always optional — guard in PHP, guard on truthiness in Twig. **`acf-json/` is the sole author**: hand-written minimal JSON, never the admin field-group editor, no PHP registration. Group keys `group_<site>_<slug>`, field keys `field_<site>_<abbrev>_<name>`; field *names* stay unprefixed and are never renamed on a live site. Media and relational fields return IDs; textareas render with `|nl2br`; WYSIWYG (basic toolbar) is the only per-post field rendered `|raw`. No `required` fields except inside a repeater row; never nest repeaters. Twig reads a repeater once — through the post class's method where one exists, otherwise `post.meta('name')`; routers never call `get_field()`. House-tool groups start from `recipes/acf/` — copy into `acf-json/`, replace `SITE`. Full conventions, modeling rules, and the options page: `docs/acf-fields.md`.
 
 ### Add JavaScript functionality
 1. Create a module in `src/js/main.js` using the IIFE pattern:
@@ -245,7 +256,7 @@ Self-hosted fonts (the default):
 
 Hosted fonts that can't be self-hosted (Adobe Fonts / Typekit): register their own `wp_enqueue_style` in `Site.lib.php` — never by editing `Assets.lib.php`.
 
-The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Faqs.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, and hosted-font enqueues all live here).
+The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Faqs.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
 
 ### Add brand colors
 Define in `src/css/tailwind.css` under `@theme`:
@@ -344,7 +355,7 @@ templating can't solve:
 - Access post data via Timber objects: `{{ post.title }}`, `{{ post.content }}`, `{{ post.thumbnail }}`
 - Access ACF fields via: `{{ post.meta('field_name') }}` or `{{ options.field_name }}` (see `docs/acf-fields.md`)
 - Use Twig filters for display logic: `{{ post.date | date('F j, Y') }}`
-- Never put PHP logic in Twig — if you need data transformation, do it in the PHP context
+- Never put PHP logic in Twig — data transformation is a method on the post class (see "Shape per-post data") or, for page context, the router
 - `pnpm format` formats all Twig templates except `views/base.twig` and `views/header.twig`,
   listed in `.prettierignore` — the Twig plugin's parser cannot handle `base.twig`'s dynamic
   `<{{tag}}>` wrapper, nor `header.twig`'s `{% if %}` tags inside an element's attribute list.
@@ -481,7 +492,7 @@ When building a new site on Tatami:
    ```
    All site work goes on `site-build`; `main` only mirrors upstream (see "Identity").
 2. Define brand colors and fonts in `src/css/tailwind.css` `@theme` block
-3. Register custom post types and taxonomies in `lib/Site.lib.php` — `professional` and `service` under the house names
+3. Register custom post types and taxonomies in `lib/Site.lib.php` — `professional` and `service` under the house names. The Professional already gets `Tatami\Professional` through `post_classes()`; computed fields the site's templates need become methods on it
 4. Set up ACF field groups per `docs/acf-fields.md`: hand-authored minimal JSON in `acf-json/` (committed), site-prefixed keys, ID return formats, no admin-UI authoring.
 5. Copy the house-tool recipes from `recipes/acf/` into `acf-json/`, replacing `SITE` with the site's key prefix (see `docs/schema.md`, `docs/attribution.md`, `docs/related-posts.md` for what each one drives)
 6. Build page templates in `views/` following the naming conventions above

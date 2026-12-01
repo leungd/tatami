@@ -33,7 +33,7 @@ Recipe: `recipes/acf/group_SITE_site_settings.json` — the site's Site Settings
 
 Who counts as a Professional is defined in `CONTEXT.md`. A non-licensed Professional (a profiled law clerk or assistant) uses the same post type, and their Person carries the same facts.
 
-Recipe: `recipes/acf/group_SITE_professional.json` — `job_title`, the `profile_links` repeater (the regulator's listing first for a licensed Professional, then LinkedIn), the `education` repeater (`school`, `degree`, `year`; the profile template renders the rows, so the page shows what the schema says), and the `services` relationship. A site with legacy post type names changes the location value and the relationship's `post_type` to its own.
+Recipe: `recipes/acf/group_SITE_professional.json` — `job_title`, the `profile_links` repeater (the regulator's listing first for a licensed Professional, then LinkedIn), the `education` repeater (`school`, `degree`, `year`; the profile template renders the rows, so the page shows what the schema says), and the `services` relationship. `Tatami\Professional` (`lib/Professional.lib.php`) shapes the same fields for templates — `post.education`, `post.services`, `post.profile_links` — by the rules the graph uses: rows without a school and blank links dropped, unpublished Services left out. Schema reads the fields itself, not through the class, so the base keeps the two in step; a site that changes a rule in its class leaves the graph on the base's rule. A site with legacy post type names changes the location value and the relationship's `post_type` to its own.
 
 ## One-Professional Firm
 
