@@ -82,4 +82,4 @@ _Avoid_: Parent, container
 
 **Heading**:
 A post's keyword line: the words it should rank for, written by the content team in the house field `heading`, distinct from the short title used in menus and breadcrumbs. When a post has one, it is the `<h1>` its template renders and the title shows only as a label; when it has none, the title is the `<h1>`. An `<h1>` a writer puts in the body is not the Heading.
-_Avoid_: Headline, H1 field, keyword heading, intro statement
+_Avoid_: Headline, H1 field, keyword heading

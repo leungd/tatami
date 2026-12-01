@@ -145,7 +145,7 @@ In Twig, read a field or method directly; `{% set %}` an alias only when the tem
 
 The standard setup is a static "Home" page + a "Blog" posts page assigned under Settings → Reading.
 
-- The front page renders through `front-page.php` → `front-page.twig` (WP hierarchy name). It has no hero: `front-page.twig` empties `{% block hero %}`, and a site's copy prints `post.heading_roles.h1` (the front page loads as `Tatami\Page`) as its `<h1>` wherever its design puts it.
+- The front page renders through `front-page.php` → `front-page.twig` (WP hierarchy name). It is each site's own design and never uses the hero partial, but it still prints exactly one `<h1>`: its hero message, which is its Heading, `post.heading_roles.h1` (the front page loads as `Tatami\Page`), wherever the design puts it (`docs/hero.md`).
 - **The posts page never routes through `page.php`** — WordPress serves it via `home.php`. `home.php` participates in the page-template convention: it resolves `page-{slug}.twig` from the assigned Blog page's slug (so a site calling it "News" gets `page-news.twig`), sets `post` to the Blog page (its title/ACF fields drive the header), and falls back to `home.twig` → `index.twig`. Its `page-{slug}.twig` extends `page.twig` like any other page template.
 - Naming rule: the front page uses `front-page.twig`; **every other admin-created page — including the posts page — uses `page-{slug}.twig`**.
 

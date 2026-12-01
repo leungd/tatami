@@ -7,7 +7,8 @@
  * <h1>, the hero with the title as its label (docs/hero.md). The base reads the house
  * field `heading` (recipes/acf/group_SITE_heading.json). A site whose keyword
  * field has another name overrides heading() to read it, here for every type
- * or in one post class for that type, and never renames the live field.
+ * or in one post class for that type, and never renames the live field. It
+ * may return a WYSIWYG field's HTML: heading_roles() keeps only its text.
  *
  *   {% set roles = post.heading_roles %}
  *   {% if roles.label %}<p>{{ roles.label }}</p>{% endif %}
@@ -24,6 +25,7 @@ use Timber\Post as TimberPost;
 class HousePost extends TimberPost {
     /**
      * The trimmed `heading` field, or '' when it is blank or ACF is inactive.
+     * A site's override may return HTML; heading_roles() keeps only its text.
      */
     public function heading(): string {
         if ( ! function_exists( 'get_field' ) ) {
