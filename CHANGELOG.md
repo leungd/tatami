@@ -5,8 +5,11 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 ## 8.0.0 — 2026-12-01
 
 - The `<h1>` is the post's Heading, else its title; Derivatives keep their own notes in `SITE.md`; the conventions the Derivative audit found silent are written down, and the pieces sites kept rebuilding ship in the base. Major, because the Page shell's `hero_title_tag` setting is retired.
+- Draft and private pages drop out of menus. `Tatami\Site::hide_unpublished_menu_pages()` filters `wp_nav_menu_objects` (so both `wp_nav_menu()` and Timber menus) through the pure `Tatami\Menus::visible()` (`lib/Menus.lib.php`, base plumbing, tested in `tests/run.php`): a page item stays only while its page is published; custom links and other object types always stay. The admin menu editor still lists the item. AGENTS.md documents it under Security, with how a site removes it.
 
 **Upgrade**
+
+8. Delete the site's own filter that hides draft or private pages from menus (typically on `wp_nav_menu_objects` or `wp_get_nav_menu_items` in `lib/Site.lib.php`) and the method it calls; the base now does this.
 
 ## 7.5.1 — 2026-12-01
 
