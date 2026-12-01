@@ -76,6 +76,7 @@ docs/                  → One reference doc per house tool and convention (see 
 recipes/acf/           → ACF field-group JSON for the house tools, with a SITE placeholder; copied into a site's acf-json/
 recipes/wpe/           → The site's WP Engine push/pull ignore file; copied into app/public/ under both names
 tests/run.php          → Standalone PHP test runner for pure helpers (loads tests/test-*.php)
+scripts/site-check.mjs → `pnpm site-check`: the Definition of done's page checks against a running site, from the site's site-check.json
 CONTEXT.md             → Glossary of house terms
 CHANGELOG.md           → One entry per version, with the Upgrade steps a derivative takes when it pulls it
 ```
@@ -446,11 +447,12 @@ pnpm dev              # Start Vite dev server (HMR, full-page reload on PHP/Twig
 pnpm build            # Production build → build/ directory with manifest
 pnpm preview          # Preview production build locally
 pnpm lint             # ESLint + Twig guardrails (no page template may hand-roll a <header>; no literal tel: before |tel or a replace() map)
-pnpm test             # Node tests (linter, recipes, ACF conventions), then PHP tests of the pure helpers (php tests/run.php)
+pnpm test             # Node tests (linter, recipes, ACF conventions, site-check page checks), then PHP tests of the pure helpers (php tests/run.php)
 pnpm format           # Prettier (JS, CSS, Twig)
+pnpm site-check       # Definition-of-done page checks against the running site (site-check.json; not in pnpm test)
 ```
 
-`tests/run.php` runs with plain `php` — no WordPress, no PHPUnit — and exits without output unless run from the CLI. It loads the pure libs under test, then every `tests/test-*.php`, and exits 1 on any failure. It defines `__()` as a pass-through, so a pure helper may translate its strings. Shared helpers: `assert_equal()`, `assert_true()`, and `yoast_graph_fixture( 'post' | 'front' | 'professional' | 'service' )`, a realistic Yoast 22+ graph. `scripts/recipes.test.mjs` checks that every file in `recipes/acf/` parses and keeps the `SITE` placeholder in every key, and that every top-level theme entry either ships or is excluded by `recipes/wpe/wpe-ignore`, never both — including the site notes (`SITE.md`, `docs/site/`), which the recipe names though no base checkout has them. `scripts/acf-conventions.test.mjs` checks every group in `acf-json/` and `recipes/acf/` against the house ACF conventions: prefixed keys, ID return formats, `required` only in repeater rows, no nested repeaters, and recipe parity (`docs/acf-fields.md`, "Checks").
+`tests/run.php` runs with plain `php` — no WordPress, no PHPUnit — and exits without output unless run from the CLI. It loads the pure libs under test, then every `tests/test-*.php`, and exits 1 on any failure. It defines `__()` as a pass-through, so a pure helper may translate its strings. Shared helpers: `assert_equal()`, `assert_true()`, and `yoast_graph_fixture( 'post' | 'front' | 'professional' | 'service' )`, a realistic Yoast 22+ graph. `scripts/recipes.test.mjs` checks that every file in `recipes/acf/` parses and keeps the `SITE` placeholder in every key, and that every top-level theme entry either ships or is excluded by `recipes/wpe/wpe-ignore`, never both — including the site notes (`SITE.md`, `docs/site/`, `site-check.json`), which the recipe names though no base checkout has them. `scripts/acf-conventions.test.mjs` checks every group in `acf-json/` and `recipes/acf/` against the house ACF conventions: prefixed keys, ID return formats, `required` only in repeater rows, no nested repeaters, and recipe parity (`docs/acf-fields.md`, "Checks"). `scripts/site-check.test.mjs` covers the site check's page checks with fixture HTML.
 
 ### How Vite integration works
 - **Dev:** Vite writes `build/hot` file → `Vite.lib.php` detects it → assets served from dev server with HMR
@@ -487,11 +489,13 @@ pnpm format           # Prettier (JS, CSS, Twig)
 
 Before calling any template work complete, load and eyeball — with `WP_DEBUG` on: the front page, the blog home *with more than one page of posts* (pagination must render), a category archive, a search with results and with none, and a 404. Run one keyboard-only pass: skip link, full nav including any submenus, focus visible throughout.
 
-Confirm the template renders exactly one `<h1>` of its own: the Heading, with the title as a `<p>` label, when the Heading is set; the title otherwise (see `docs/hero.md`). A writer's `<h1>` in the body does not count against it. This check lives in review, not CI — the lint guardrail only catches hand-rolled `<header>`s and is blind to `<h1>` placement; it will pass a template that inverts the heading rule.
+Run `pnpm site-check` against the running site (inputs in the site's `site-check.json`; see "Site check" in `docs/launch.md`). On each listed page it fails when there is no `<h1>`, warns when there is more than one, fails unless there is exactly one Yoast JSON-LD graph and no other `application/ld+json` block, and fails on any `itemscope`; each old URL must return 200 or a redirect. It exits non-zero on any failure.
+
+Confirm the template renders exactly one `<h1>` of its own: the Heading, with the title as a `<p>` label, when the Heading is set; the title otherwise (see `docs/hero.md`). A writer's `<h1>` in the body does not count against it. Which `<h1>` the template rendered lives in review, not CI — `site-check` counts every `<h1>`, a writer's included, and the lint guardrail only catches hand-rolled `<header>`s; both will pass a template that inverts the heading rule.
 
 Check the schema on the front page, a Professional, a Service, a post (one in each Attribution state the site uses), and a page with FAQs:
 
-- The page carries exactly one JSON-LD graph — Yoast's `<script type="application/ld+json" class="yoast-schema-graph">` — and no other `application/ld+json` block or `itemscope` microdata (see `docs/schema.md`).
+- The page carries exactly one JSON-LD graph — Yoast's `<script type="application/ld+json" class="yoast-schema-graph">` — and no other `application/ld+json` block or `itemscope` microdata (see `docs/schema.md`); `pnpm site-check` checks this on every page in `site-check.json`.
 - Paste the graph into the [Rich Results Test](https://search.google.com/test/rich-results) or the [Schema Markup Validator](https://validator.schema.org/); it passes.
 
 With JavaScript off (view-source or `curl`), the key content is in the page source: headings, body copy, FAQ answers, the Professional's name and job title, the address. Nothing that matters is injected by script.
@@ -500,7 +504,7 @@ Confirm AI search/retrieval bots are not blocked, in `robots.txt` (Yoast generat
 
 ## Launch
 
-Production settings that must be in place before a site goes live — Yoast site representation, author archives, page types, llms.txt, AI bots, the Firm fields, the deploy ignore files, deleting content importers — are the checklist in `docs/launch.md`.
+Production settings that must be in place before a site goes live — Yoast site representation, author archives, page types, llms.txt, AI bots, the Firm fields, the deploy ignore files, deleting content importers, the site check — are the checklist in `docs/launch.md`.
 
 ## Doc integrity
 

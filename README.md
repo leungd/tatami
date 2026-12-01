@@ -24,8 +24,9 @@ pnpm dev        # Vite dev server with HMR
 pnpm build      # Production build → build/ (never committed; built before each push)
 pnpm preview    # Preview the production build
 pnpm lint       # ESLint + the Twig hero guardrail
-pnpm test       # Node tests (linter, recipes) + PHP tests of the pure helpers
+pnpm test       # Node tests (linter, recipes, site-check page checks) + PHP tests of the pure helpers
 pnpm format     # Prettier for JS, CSS and Twig
+pnpm site-check # Definition-of-done page checks against a running site (docs/launch.md)
 ```
 
 ## Where things are
