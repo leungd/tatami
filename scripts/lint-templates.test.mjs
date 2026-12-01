@@ -89,6 +89,14 @@ test('flags a tel: href built with a replace() map', () => {
   });
 });
 
+test('flags a tel: href with a hand-typed prefix before the replace() map', () => {
+  const content = "<a href=\"tel:+1{{ phone|replace({'-': ''}) }}\">Call</a>";
+  assert.deepEqual(checkTelHref('views/footer.twig', content), {
+    file: 'views/footer.twig',
+    line: 1,
+  });
+});
+
 test('passes |tel used as the whole href, and a tel: built another way', () => {
   assert.equal(
     checkTelHref(

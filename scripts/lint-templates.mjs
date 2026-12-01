@@ -31,7 +31,7 @@ export function checkTemplate(relPath, content) {
 export function checkTelHref(relPath, content) {
   const lines = content.split('\n');
   for (let i = 0; i < lines.length; i++) {
-    if (/tel:\s*\{\{[^}]*\|\s*(tel\b|replace\s*\()/.test(lines[i])) {
+    if (/tel:[^"'{}]*\{\{[^}]*\|\s*(tel\b|replace\s*\()/.test(lines[i])) {
       return { file: relPath, line: i + 1 };
     }
   }
