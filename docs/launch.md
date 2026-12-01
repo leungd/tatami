@@ -12,6 +12,45 @@ Set these on production before launch; each says where it lives.
 - [ ] **Firm type set** in `Site.lib.php` with the `tatami/schema/firm_type` filter (see `docs/schema.md`).
 - [ ] **Firm fields filled** (Site Settings): the main Office address exactly as the Google Business Profile shows it; phone, fax, email; Offices only if there is more than one; Area served (see `docs/schema.md`).
 - [ ] **Schema checks run** — the Definition-of-done schema checks in AGENTS.md, on the pages listed there.
+- [ ] **Site check passes**: `pnpm site-check` exits 0 against the site, with the launch's old URLs in `site-check.json` (see "Site check" below).
 - [ ] **Theme dev files kept off WP Engine**: `recipes/wpe/wpe-ignore` is in `app/public/` as both `.wpe-push-ignore` and `.wpe-pull-ignore`, identical, and `/wp-content/themes/tatami/AGENTS.md` returns 404 on production with a cache-busting query (see `docs/deploy.md`).
 - [ ] **Content importers deleted**: any script, class or WP-CLI command the site used to import its content is removed from the theme before the launch push. Import code is one-off and never ships to production.
 - [ ] **Assets built before the push**: `pnpm build` ran; WP Engine never builds.
+
+## Site check
+
+`pnpm site-check` runs the Definition of done's page checks against the running site, so they are checked by command rather than by eye. It is not part of `pnpm test`: it needs a running site. Run it on Local before launch, and again against production after the launch push.
+
+The site supplies its inputs in `site-check.json` at the theme root, committed with the theme and kept off WP Engine by `recipes/wpe/wpe-ignore`. The base ships no copy and names no site URL:
+
+```json
+{
+  "baseUrl": "https://example.local",
+  "pages": [
+    "/",
+    "/blog/",
+    "/about/",
+    "/services/family-law/",
+    "/team/jane-doe/",
+    "/a-post/"
+  ],
+  "oldUrls": ["/old-about-page/", "/practice-areas/family/"]
+}
+```
+
+- `baseUrl`: the site to check. `pages` and `oldUrls` are paths resolved against it (a full URL is used as is).
+- `pages`: the pages the Definition of done names — the front page, a Professional, a Service, a post in each Attribution state, a page with FAQs — plus any template worth a check. Each must return 2xx (redirects are followed), then:
+  - no `<h1>` **fails**; more than one **warns**, since a writer may add a body `<h1>`. Which `<h1>` the template rendered stays a review check.
+  - anything but exactly one Yoast graph (`<script type="application/ld+json" class="yoast-schema-graph">`) **fails**, as does any other `application/ld+json` block.
+  - any `itemscope` microdata **fails**.
+- `oldUrls`: the previous site's URLs. Each is fetched without following redirects and must return 200 or a 3xx; a 404 or any other status fails. The redirect target is printed, so check it lands where it should.
+
+It prints PASS, WARN or FAIL per URL and exits non-zero on any failure.
+
+Local serves each site over HTTPS with its own self-signed certificate, which Node rejects (`DEPTH_ZERO_SELF_SIGNED_CERT`). Trust that one certificate for the run, rather than turning off TLS checks:
+
+```bash
+NODE_EXTRA_CA_CERTS="$HOME/Library/Application Support/Local/run/router/nginx/certs/<site>.local.crt" pnpm site-check
+```
+
+Or set `baseUrl` to the site's `http://` address.
