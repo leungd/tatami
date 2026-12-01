@@ -203,12 +203,12 @@ test('fails a site copy of a recipe that retypes a field it kept, and allows one
     field('field_acme_pp_title', 'title', 'text'),
     field('field_acme_pp_links', 'links', 'repeater', {
       sub_fields: [
-        field('field_acme_pp_link_url', 'url', 'text', { required: 1 }),
+        field('field_acme_pp_link_url', 'url', 'page_link', { required: 1 }),
       ],
     }),
   ]);
   assert.deepEqual(checkGroups([copy], [recipe]), [
-    'group_acme_people: recipe field links.url is text, the recipe has url',
+    'group_acme_people: recipe field links.url is page_link, the recipe has url',
   ]);
 });
 
@@ -322,5 +322,21 @@ test('fails a WYSIWYG without the basic toolbar or with media upload', () => {
   assert.deepEqual(checkGroups(groups), [
     'group_acme_about: field_acme_ab_full (wysiwyg) must set toolbar "basic" and media_upload 0',
     'group_acme_about: field_acme_ab_media (wysiwyg) must set toolbar "basic" and media_upload 0',
+  ]);
+});
+
+test('a site may store a recipe text field as another one-string type, not as a list', () => {
+  const recipe = group('group_SITE_people', [
+    field('field_SITE_pp_job_title', 'job_title', 'text'),
+  ]);
+  const select = group('group_acme_people', [
+    field('field_acme_pp_job_title', 'job_title', 'select', { choices: {} }),
+  ]);
+  assert.deepEqual(checkGroups([select], [recipe]), []);
+  const multiple = group('group_acme_people', [
+    field('field_acme_pp_job_title', 'job_title', 'select', { multiple: 1 }),
+  ]);
+  assert.deepEqual(checkGroups([multiple], [recipe]), [
+    'group_acme_people: recipe field job_title is select, the recipe has text',
   ]);
 });

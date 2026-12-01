@@ -1,9 +1,9 @@
 {% extends 'base.twig' %}
 
-{# The front page is each site's own design, never partials/hero.twig (base.twig
-   skips it here). Its hero message is its Heading: the one <h1> the template
-   prints, wherever the design puts it. This stand-in prints just that <h1>
-   above the body; a site replaces it with its own hero. #}
+{# The front page is each site's own design (base.twig's default hero skips
+   it). Its hero message is the one <h1> the template prints, wherever the
+   design puts it: the Heading on a site that uses them. This stand-in prints
+   just that <h1> above the body; a site replaces it with its own hero. #}
 {% block content %}
   {% if post %}
     <div class="fluid-grid">

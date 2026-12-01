@@ -45,11 +45,29 @@ const sitePrefix = (groups, legacy) => {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 };
 
-// Name path → type for every named field, so a.b is sub-field b of field a.
+// Field types that store one plain string, so the base reads them alike: a
+// site may swap one for another (a select where the design needs fixed
+// values). A multiple select stores an array, so it is its own kind.
+const STRING_TYPES = [
+  'text',
+  'textarea',
+  'select',
+  'radio',
+  'button_group',
+  'email',
+  'url',
+];
+const kindOf = (field) =>
+  STRING_TYPES.includes(field.type) &&
+  !(field.type === 'select' && field.multiple)
+    ? 'string'
+    : field.type;
+
+// Name path → field for every named field, so a.b is sub-field b of field a.
 const fieldTypes = (fields, path = '', out = new Map()) => {
   for (const field of fields ?? []) {
     const name = path ? `${path}.${field.name}` : field.name;
-    if (field.name) out.set(name, field.type);
+    if (field.name) out.set(name, field);
     fieldTypes(childrenOf(field), name, out);
   }
   return out;
@@ -58,10 +76,11 @@ const fieldTypes = (fields, path = '', out = new Map()) => {
 const checkParity = (group, recipe) => {
   const problems = [];
   const types = fieldTypes(group.fields);
-  for (const [name, type] of fieldTypes(recipe.fields)) {
-    if (types.has(name) && types.get(name) !== type) {
+  for (const [name, field] of fieldTypes(recipe.fields)) {
+    const own = types.get(name);
+    if (own && kindOf(own) !== kindOf(field)) {
       problems.push(
-        `recipe field ${name} is ${types.get(name)}, the recipe has ${type}`,
+        `recipe field ${name} is ${own.type}, the recipe has ${field.type}`,
       );
     }
   }

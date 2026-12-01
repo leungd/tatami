@@ -20,7 +20,7 @@
 - no field is `required` unless it sits inside a repeater row, at any depth;
 - no repeater sits inside another, directly or through a group or a flexible-content layout;
 - textareas store plain text (`new_lines` empty or unset), and WYSIWYG fields set `toolbar: basic` and `media_upload: 0`;
-- recipe parity: a site group whose key is a recipe's key with `SITE` replaced by the prefix keeps the type of every recipe field it has, by name, sub-fields included. It may leave out a field it doesn't use and add its own; renaming a live field is ruled out above, not by this check.
+- recipe parity: a site group whose key is a recipe's key with `SITE` replaced by the prefix keeps the type of every recipe field it has, by name, sub-fields included; types that store one plain string (text, textarea, a single select, radio, button group, email, URL) count as one, so a site may make a recipe text field a select where its design needs fixed values. It may leave out a field it doesn't use and add its own; renaming a live field is ruled out above, not by this check.
 
 `acf-conventions.json` is site-owned, at the theme root: `{ "prefix": "acme", "legacyKeys": ["group_front_page", "field_fp_hero_heading"] }`, never shipped to WP Engine (`recipes/wpe/wpe-ignore` excludes it). Both entries are optional, a missing file is empty, and the base ships none. `legacyKeys` lists exact live unprefixed keys only; a new key never goes in it.
 

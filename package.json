@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint src/ && node scripts/lint-templates.mjs",
-    "test": "node --test 'scripts/*.test.mjs' && php tests/run.php",
+    "test": "node --test 'scripts/*.test.mjs'; n=$?; php tests/run.php; p=$?; [ $n -eq 0 ] && [ $p -eq 0 ]",
     "site-check": "node scripts/site-check.mjs",
     "format": "prettier --write 'src/**/*.{js,css}' 'blocks/**/*.js' 'views/**/*.twig'"
   },
