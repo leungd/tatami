@@ -7,7 +7,7 @@
       "label": "Address",
       "name": "address",
       "type": "group",
-      "instructions": "The main office. Enter it exactly as the Google Business Profile shows it.",
+      "instructions": "The main office, exactly as on its Google Business Profile.",
       "layout": "block",
       "sub_fields": [
         {
@@ -15,7 +15,7 @@
           "label": "Street Address",
           "name": "street_address",
           "type": "text",
-          "instructions": "Include the suite or unit, as Google Business Profile writes it."
+          "instructions": "Include the suite or unit."
         },
         { "key": "field_SITE_ss_city", "label": "City", "name": "city", "type": "text" },
         { "key": "field_SITE_ss_province", "label": "Province", "name": "province", "type": "text" },
@@ -37,7 +37,7 @@
       "label": "Additional Offices",
       "name": "offices",
       "type": "repeater",
-      "instructions": "Only for firms with more than one office — leave empty on a single-office site. The main office is the Address above.",
+      "instructions": "Other offices only. The main office is the Address above.",
       "layout": "block",
       "button_label": "Add Office",
       "sub_fields": [
@@ -47,7 +47,7 @@
           "label": "Address",
           "name": "address",
           "type": "group",
-          "instructions": "Enter it exactly as the office's Google Business Profile shows it.",
+          "instructions": "Exactly as on the office's Google Business Profile.",
           "layout": "block",
           "sub_fields": [
             {
@@ -55,7 +55,7 @@
               "label": "Street Address",
               "name": "street_address",
               "type": "text",
-              "instructions": "Include the suite or unit, as Google Business Profile writes it."
+              "instructions": "Include the suite or unit."
             },
             { "key": "field_SITE_ss_office_city", "label": "City", "name": "city", "type": "text" },
             { "key": "field_SITE_ss_office_province", "label": "Province", "name": "province", "type": "text" },
@@ -79,7 +79,7 @@
       "label": "Area Served",
       "name": "area_served",
       "type": "repeater",
-      "instructions": "Regions the firm takes work from, beyond the office cities — e.g. Eastern Ontario. One list for the whole firm; every Service inherits it.",
+      "instructions": "Regions beyond the office cities. Every Service inherits this list.",
       "layout": "table",
       "button_label": "Add Region",
       "sub_fields": [

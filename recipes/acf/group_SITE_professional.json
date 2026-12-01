@@ -6,15 +6,14 @@
       "key": "field_SITE_pro_job_title",
       "label": "Job Title",
       "name": "job_title",
-      "type": "text",
-      "instructions": "Their title at the Firm, e.g. Partner, Associate."
+      "type": "text"
     },
     {
       "key": "field_SITE_pro_profile_links",
       "label": "Profile Links",
       "name": "profile_links",
       "type": "repeater",
-      "instructions": "Pages elsewhere that confirm who this person is: their regulator's listing first if they're licensed, then LinkedIn.",
+      "instructions": "Regulator's listing first, then LinkedIn.",
       "layout": "table",
       "button_label": "Add Link",
       "sub_fields": [
@@ -26,12 +25,12 @@
       "label": "Education",
       "name": "education",
       "type": "repeater",
-      "instructions": "One row per degree, in the order the profile shows them. Enter the school's full name, e.g. Osgoode Hall Law School.",
+      "instructions": "One row per degree, in the order the profile shows them.",
       "layout": "table",
       "button_label": "Add Degree",
       "sub_fields": [
         { "key": "field_SITE_pro_education_school", "label": "School", "name": "school", "type": "text", "required": 1 },
-        { "key": "field_SITE_pro_education_degree", "label": "Degree", "name": "degree", "type": "text", "instructions": "e.g. J.D., B.A. (Hons.)" },
+        { "key": "field_SITE_pro_education_degree", "label": "Degree", "name": "degree", "type": "text" },
         { "key": "field_SITE_pro_education_year", "label": "Year", "name": "year", "type": "text" }
       ]
     },
@@ -40,7 +39,6 @@
       "label": "Services",
       "name": "services",
       "type": "relationship",
-      "instructions": "The Services this person works in. Leave empty if none apply.",
       "post_type": ["service"],
       "filters": ["search"],
       "return_format": "id"

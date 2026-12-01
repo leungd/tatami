@@ -8,7 +8,7 @@
       "label": "Attribution",
       "name": "attribution_state",
       "type": "radio",
-      "instructions": "The one public credit this post carries. It drives the byline, the share-card author, and structured data.",
+      "instructions": "Drives the byline, the share-card author and structured data.",
       "default_value": "firm",
       "choices": {
         "firm": "Written on behalf of the firm",

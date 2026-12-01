@@ -8,7 +8,7 @@
       "label": "Heading (the page's H1)",
       "name": "heading",
       "type": "text",
-      "instructions": "The keyword line this page should rank for, shown as its main heading. The title stays the short name used in menus. Leave empty to use the title as the main heading."
+      "instructions": "The main heading at the top of this page. Leave empty to use the page title."
     }
   ],
   "location": [
