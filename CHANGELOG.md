@@ -5,6 +5,7 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 ## 8.0.0 — 2026-12-01
 
 - The `<h1>` is the post's Heading, else its title; Derivatives keep their own notes in `SITE.md`; the conventions the Derivative audit found silent are written down, and the pieces sites kept rebuilding ship in the base. Major, because the Page shell's `hero_title_tag` setting is retired.
+- `Tatami\Page` (`lib/Page.lib.php`, site surface) is the Timber post class for pages, mapped for `page` in `Tatami\Site::post_classes()`. `post` on a page template, the front page and the posts page is now a `Tatami\Page`; it adds no methods yet, so pages render as before. Page-level methods go here.
 
 **Upgrade**
 
