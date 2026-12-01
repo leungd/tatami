@@ -2,6 +2,14 @@
 
 One entry per version, newest first. **Upgrade** lists what a derivative does by hand when it pulls that version; a version without it needs nothing. A derivative that skips versions works through every Upgrade list between its version and the new one, oldest first.
 
+## 7.3.1 — 2026-11-30
+
+- AGENTS.md: a derivative's `main` mirrors `upstream/main` and never carries site work; the site lives on `site-build`, takes base updates by merging `main`, and builds each page on a `feat/…` branch from it. "Extending for a new site" creates `site-build` at setup.
+
+**Upgrade**
+
+1. A site whose work is on `main`: with `main` checked out and the working tree clean, run `git switch -c site-build`, then `git branch -f main upstream/main`. The site's commits stay on `site-build`; `main` becomes the base again. Then merge `main` into `site-build` for each later base version.
+
 ## 7.3.0 — 2026-11-30
 
 - `.fluid-grid` is wider and its gaps smaller: `--content-max-width` is `--breakpoint-xl` (80rem, was `--breakpoint-lg`), and `--col-gap` tops out at 2.5rem (`clamp(1rem, 2.5vw, 2.5rem)`, was `clamp(1rem, 3vw, 4rem)`). Columns no longer narrow as the viewport widens. Layouts change only on viewports wider than about 1024px.

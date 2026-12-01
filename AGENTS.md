@@ -6,6 +6,8 @@ Tatami is a WordPress starter theme. Each site built on it is a **derivative** �
 
 **Upstream is pull-down only.** A derivative pulls base updates from `leungd/tatami`; it never pushes, opens a pull request, or otherwise writes to that repo. The only upstream write allowed from a derivative is a GitHub issue (see "Issue tracker") for a bug or fix that belongs in the base. Base changes are made in the base checkout by its maintainer — a derivative's `upstream` remote has its push URL disabled for this reason.
 
+**A derivative's `main` mirrors upstream; the site lives on `site-build`.** `main` never carries site work, so it fast-forwards to `upstream/main` and stays the clean base to diff against. A base update reaches the site by merging `main` into `site-build`, then working through that version's Upgrade steps in `CHANGELOG.md`. A page or feature is built on a `feat/…` branch from `site-build` and merged back. Local serves whatever branch is checked out, so the checkout never stays on `main` — the site would render as the bare base.
+
 ## Where the details live
 
 This file is the always-loaded core: identity, rules, and the invariants of each house tool. The full write-up of each tool — behaviour, markup, field recipes — lives in `docs/`. Read the doc **before** working on that area; the core only tells you what must not break.
@@ -475,7 +477,9 @@ When building a new site on Tatami:
    ```bash
    git remote rename origin upstream
    git remote set-url --push upstream DISABLED
+   git switch -c site-build
    ```
+   All site work goes on `site-build`; `main` only mirrors upstream (see "Identity").
 2. Define brand colors and fonts in `src/css/tailwind.css` `@theme` block
 3. Register custom post types and taxonomies in `lib/Site.lib.php` — `professional` and `service` under the house names
 4. Set up ACF field groups per `docs/acf-fields.md`: hand-authored minimal JSON in `acf-json/` (committed), site-prefixed keys, ID return formats, no admin-UI authoring.
