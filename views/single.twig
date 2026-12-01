@@ -24,16 +24,14 @@
           {% endif %}
         </p>
         {% set attribution = post.attribution %}
-        {% if attribution %}
-          <p class="text-sm">
-            <span>{{ attribution.label }}</span>
-            {% if attribution.url %}
-              <a href="{{ attribution.url }}">{{ attribution.name }}</a>
-            {% else %}
-              {{ attribution.name }}
-            {% endif %}
-          </p>
-        {% endif %}
+        <p class="text-sm">
+          <span>{{ attribution.label }}</span>
+          {% if attribution.url %}
+            <a href="{{ attribution.url }}">{{ attribution.name }}</a>
+          {% else %}
+            {{ attribution.name }}
+          {% endif %}
+        </p>
       {% endif %}
     {% endblock %}
   {% endembed %}

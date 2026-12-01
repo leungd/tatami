@@ -30,17 +30,17 @@ add_filter( 'tatami/attribution/label', fn( $label, $state ) => 'written_by' ===
 
 ```twig
 {% set attribution = post.attribution %}
-{% if attribution %}
-  <p class="text-sm">
-    <span>{{ attribution.label }}</span>
-    {% if attribution.url %}
-      <a href="{{ attribution.url }}">{{ attribution.name }}</a>
-    {% else %}
-      {{ attribution.name }}
-    {% endif %}
-  </p>
-{% endif %}
+<p class="text-sm">
+  <span>{{ attribution.label }}</span>
+  {% if attribution.url %}
+    <a href="{{ attribution.url }}">{{ attribution.name }}</a>
+  {% else %}
+    {{ attribution.name }}
+  {% endif %}
+</p>
 ```
+
+Every post has a credit (the Firm when nothing else resolves), so the byline needs no guard.
 
 ## Yoast
 

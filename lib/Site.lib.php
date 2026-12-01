@@ -11,7 +11,6 @@ class Site extends TimberSite {
         add_action( 'init', array( $this, 'register_post_types' ) );
         add_action( 'init', array( $this, 'register_taxonomies' ) );
         add_action( 'template_redirect', array( $this, 'disable_author_archives' ) );
-        add_action( 'template_redirect', array( $this, 'disable_tag_and_date_archives' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'hide_acf_grouped_labels' ) );
         add_action( 'admin_menu', array( $this, 'remove_comments_admin_menu' ) );
 
@@ -37,6 +36,13 @@ class Site extends TimberSite {
         // The WordPress user is never public: no user list for visitors.
         add_filter( 'rest_endpoints', array( $this, 'hide_users_endpoints' ) );
         add_filter( 'wp_sitemaps_add_provider', array( $this, 'remove_users_sitemap' ), 10, 2 );
+
+        // Tag and date archives 404, and tags leave core's and Yoast's sitemaps
+        // (neither lists date archives). A site that needs tag archives removes
+        // all three hooks; one that needs only date archives, the first.
+        add_action( 'template_redirect', array( $this, 'disable_tag_and_date_archives' ) );
+        add_filter( 'wp_sitemaps_taxonomies', array( $this, 'remove_tag_sitemap' ) );
+        add_filter( 'wpseo_sitemap_exclude_taxonomy', array( $this, 'exclude_tag_sitemap' ), 10, 2 );
 
         // Draft and private pages drop out of menus. wp_nav_menu_objects runs
         // for wp_nav_menu() and Timber menus but not the admin menu editor, so
@@ -124,7 +130,8 @@ class Site extends TimberSite {
     /**
      * Tag and date archives are thin pages that only repeat posts listed
      * elsewhere — 404 them so they are never indexed. A site that needs them
-     * removes this hook; archive.php already titles both.
+     * removes this hook, and for tags the two sitemap hooks beside it;
+     * archive.php already titles both.
      */
     public function disable_tag_and_date_archives(): void {
         if ( ! is_tag() && ! is_date() ) {
@@ -153,8 +160,17 @@ class Site extends TimberSite {
         return 'users' === $name ? false : $provider;
     }
 
-    public function hide_unpublished_menu_pages( $items ) {
-        return Menus::visible( (array) $items, 'get_post_status' );
+    public function remove_tag_sitemap( array $taxonomies ): array {
+        unset( $taxonomies['post_tag'] );
+        return $taxonomies;
+    }
+
+    public function exclude_tag_sitemap( $exclude, string $taxonomy ): bool {
+        return 'post_tag' === $taxonomy || (bool) $exclude;
+    }
+
+    public function hide_unpublished_menu_pages( array $items ): array {
+        return Menus::visible( $items, 'get_post_status' );
     }
 
     public function disable_xmlrpc_pingbacks( $methods ) {

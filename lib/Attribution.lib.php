@@ -11,7 +11,8 @@
  * resolve(), never from the WordPress user who entered the post. Fields
  * (per site): see "Attribution (house tool)" in AGENTS.md.
  *
- *   $context['attribution'] = Tatami\Attribution::resolve( $post->ID );
+ *   {{ post.attribution.name }}  {# Twig: Tatami\Post::attribution() returns resolve() #}
+ *   Tatami\Attribution::resolve( $post->ID );
  *   // [ 'state' => 'written_by', 'label' => 'Written by', 'name' => 'Jane Doe', 'url' => 'https://…/jane-doe/' ]
  *
  *   add_filter( 'tatami/attribution/label', fn( $label, $state ) => 'written_by' === $state ? 'Authored by' : $label, 10, 2 );

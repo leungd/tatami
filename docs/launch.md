@@ -4,7 +4,7 @@ Set these on production before launch; each says where it lives.
 
 - [ ] **Yoast SEO is active** (Plugins). House policy — without it the base outputs no schema.
 - [ ] **Site representation** (Yoast SEO → Settings → Site representation): Organization, not Person; organisation name; logo; social profiles (Facebook, X handle, Other profiles). The same list feeds `{{ social_profiles }}` and the Organization's `sameAs` (see "Social profiles" in `docs/schema.md`).
-- [ ] **Author archives off** (Yoast SEO → Settings → Advanced → Author archives). The theme already 404s them; this also drops them from the sitemaps and Yoast's graph.
+- [ ] **Author archives off** (Yoast SEO → Settings → Advanced → Author archives). The theme already 404s them; this also drops them from the sitemaps and Yoast's graph. Tag and date archives need no setting: the theme 404s them and keeps tags out of core's and Yoast's sitemaps, which never list date archives.
 - [ ] **Professional page type = Profile page** (Yoast SEO → Settings → Content types → the Professional post type → Schema → Page type).
 - [ ] **One-Professional Firm only:** the About URL renders the Professional, a credited post's byline links to it, no Page has its slug (trash included), and the nav's About item points at the Professional (see "One-Professional Firm" in `docs/schema.md`).
 - [ ] **llms.txt enabled** (Yoast SEO → Settings → Site features → llms.txt) and regenerated on production once content is final. Never ship a locally generated file.

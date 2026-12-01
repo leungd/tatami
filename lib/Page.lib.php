@@ -7,7 +7,8 @@
  * so it applies wherever Timber loads a page: the page itself, the front page,
  * the posts page, listings and relationships alike.
  *
- * Methods follow the rules of Tatami\Post: a method named like a meta key
+ * It extends Tatami\HousePost, so it carries heading() and heading_roles().
+ * Methods follow the post-class rules: a method named like a meta key
  * shadows Timber's magic meta lookup in Twig, and PHP calls it with
  * parentheses. The site adds its own computed fields here as methods.
  *
