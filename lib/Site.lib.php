@@ -177,11 +177,7 @@ class Site extends TimberSite {
         $context['menu']  = Timber::get_menu('primary');
         $context['site']  = $this;
 
-        if (function_exists('get_fields')) {
-            // Loads every options-page field on every request (including 404s).
-            // Cheap while options pages stay lean — bloat here has global cost.
-            $context['options'] = get_fields('option');
-        }
+        $context['options'] = $this->options();
 
         // wpseo_social is autoloaded, so this adds no query.
         $context['social_profiles'] = defined( 'WPSEO_VERSION' )
@@ -189,6 +185,22 @@ class Site extends TimberSite {
             : array();
 
         return $context;
+    }
+
+    /**
+     * The options page values as templates read them: `{{ options.x }}`.
+     * Always an array, empty when ACF is inactive or the page has no values.
+     * A site shapes a field here (repeater rows cleaned, IDs to objects)
+     * the way a post class shapes a post's fields.
+     *
+     * Loads every options-page field on every request (including 404s), so
+     * keep the options page lean: bloat here has global cost.
+     */
+    public function options(): array {
+        if ( ! function_exists( 'get_fields' ) ) {
+            return array();
+        }
+        return get_fields( 'option' ) ?: array();
     }
 
     public function theme_supports() {

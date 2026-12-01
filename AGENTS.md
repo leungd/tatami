@@ -227,10 +227,10 @@ Before adding a Twig filter or function, check this list, and whether it is real
 Edit `add_to_context()` in `lib/Site.lib.php`. Available everywhere in Twig:
 - `{{ site }}` — Timber site object
 - `{{ menu }}` — primary nav menu
-- `{{ options }}` — ACF options page fields (if ACF active)
+- `{{ options }}` — the ACF options page values, shaped by `Tatami\Site::options()`: always an array, empty without ACF. A field that needs normalizing (repeater rows, IDs to objects, blanks) is shaped there, as a post class shapes a post's fields — never in Twig
 - `{{ social_profiles }}` — list of `{ network, url }` from Yoast → Site representation (primary profiles, then Other profiles); `network` inferred from the host, `link` for unknown hosts; empty without Yoast (see `docs/schema.md`)
 
-**Keep `add_to_context()` lean.** Only put data here that is truly needed on every page (menu, site, options, social profiles). Page-specific queries belong in the PHP router file for that page, and the query itself lives in `Tatami\Queries` (see "Add a reusable query" above):
+**Keep `add_to_context()` lean.** Only put data here that is truly needed on every page (menu, site, options, social profiles). Page context stays in the router: page-specific queries belong in the PHP router file for that page, and the query itself lives in `Tatami\Queries` (see "Add a reusable query" above):
 ```php
 // GOOD — router calls a named query helper
 // front-page.php
