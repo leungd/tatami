@@ -165,7 +165,7 @@ class Site extends TimberSite {
         return $taxonomies;
     }
 
-    public function exclude_tag_sitemap( $exclude, $taxonomy ): bool {
+    public function exclude_tag_sitemap( $exclude, string $taxonomy ): bool {
         return 'post_tag' === $taxonomy || (bool) $exclude;
     }
 

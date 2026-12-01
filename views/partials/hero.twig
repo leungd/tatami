@@ -1,5 +1,5 @@
 {% from 'macros/image.twig' import image %}
-{% set hero_h1 = heading_roles.h1 ?? title %}
+{% set hero_h1 = heading_roles.h1|default(title) %}
 {% if hero_h1 %}
   {# heroClasses / heroBodyClasses let a derivative overlay the body on the
      media (e.g. row-start-1 on both regions for a full-bleed video hero)
