@@ -44,3 +44,9 @@ assert_equal(
     Heading::roles( '<p></p>', 'Family Law' ),
     'roles: a WYSIWYG Heading with no text leaves the title as the <h1>'
 );
+
+assert_equal(
+    [ 'h1' => 'Family Law', 'label' => '' ],
+    Heading::roles( '<p>&nbsp;</p>', 'Family Law' ),
+    'roles: a WYSIWYG Heading holding only a non-breaking space leaves the title as the <h1>'
+);

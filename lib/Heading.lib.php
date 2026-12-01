@@ -23,7 +23,9 @@ class Heading {
      * @return array{h1: string, label: string} The label is '' when the title is the <h1>.
      */
     public static function roles( string $heading, string $title ): array {
-        $heading = trim( html_entity_decode( strip_tags( $heading ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+        $heading = html_entity_decode( strip_tags( $heading ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+        // A WYSIWYG left "empty" holds <p>&nbsp;</p>, which trim() alone keeps.
+        $heading = preg_replace( '/^[\s\x{00A0}]+|[\s\x{00A0}]+$/u', '', $heading ) ?? '';
 
         return '' === $heading
             ? [ 'h1' => $title, 'label' => '' ]
