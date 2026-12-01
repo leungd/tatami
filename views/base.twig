@@ -22,6 +22,7 @@
         {% block hero %}
           {% include 'partials/hero.twig' with {
             title: title,
+            heading_roles: post.heading_roles,
           } %}
         {% endblock %}
         {% block content %}

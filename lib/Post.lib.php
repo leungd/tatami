@@ -24,11 +24,10 @@
 
 namespace Tatami;
 
-use Timber\Post as TimberPost;
 use Timber\Term;
 use Timber\Timber;
 
-class Post extends TimberPost {
+class Post extends HousePost {
     /**
      * The one category to show: Yoast's primary category when Yoast is active
      * and that term still resolves to a category, else the post's first

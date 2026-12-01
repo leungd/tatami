@@ -1,0 +1,43 @@
+<?php
+/**
+ * The parent of every house post class (Tatami\Post, Tatami\Page,
+ * Tatami\Professional), and the post class Services load as directly.
+ *
+ * Carries the Heading: the post's keyword line, which the hero prints as the
+ * <h1> with the title as its label (docs/hero.md). The base reads the house
+ * field `heading` (recipes/acf/group_SITE_heading.json). A site whose keyword
+ * field has another name overrides heading() to read it, here for every type
+ * or in one post class for that type, and never renames the live field.
+ *
+ *   {% set roles = post.heading_roles %}
+ *   {% if roles.label %}<p>{{ roles.label }}</p>{% endif %}
+ *   <h1>{{ roles.h1 }}</h1>
+ *
+ * @package  WordPress
+ * @subpackage  Tatami
+ */
+
+namespace Tatami;
+
+use Timber\Post as TimberPost;
+
+class HousePost extends TimberPost {
+    /**
+     * The trimmed `heading` field, or '' when it is blank or ACF is inactive.
+     */
+    public function heading(): string {
+        if ( ! function_exists( 'get_field' ) ) {
+            return '';
+        }
+
+        return trim( (string) $this->meta( 'heading' ) );
+    }
+
+    /**
+     * Which of the Heading and the title is the <h1>: `{ h1, label }`, the
+     * label '' when the title is the <h1>.
+     */
+    public function heading_roles(): array {
+        return Heading::roles( $this->heading(), $this->title() );
+    }
+}

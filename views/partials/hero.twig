@@ -21,9 +21,14 @@
       class="col-[content-start/content-end] {% block heroBodyClasses %}{% endblock %}"
     >
       {% block heroBody %}
-        <p>
-          {{ title }}
-        </p>
+        {% if heading_roles.label %}
+          <p>
+            {{ heading_roles.label }}
+          </p>
+          <h1>{{ heading_roles.h1 }}</h1>
+        {% else %}
+          <h1>{{ title }}</h1>
+        {% endif %}
       {% endblock %}
     </div>
   </header>

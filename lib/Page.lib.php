@@ -17,7 +17,5 @@
 
 namespace Tatami;
 
-use Timber\Post as TimberPost;
-
-class Page extends TimberPost {
+class Page extends HousePost {
 }
