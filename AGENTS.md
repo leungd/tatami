@@ -447,7 +447,7 @@ pnpm dev              # Start Vite dev server (HMR, full-page reload on PHP/Twig
 pnpm build            # Production build → build/ directory with manifest
 pnpm preview          # Preview production build locally
 pnpm lint             # ESLint + Twig guardrails (no page template may hand-roll a <header>; no literal tel: before |tel or a replace() map)
-pnpm test             # Node tests (linter, recipes), then PHP tests of the pure helpers (php tests/run.php)
+pnpm test             # Node tests (linter, recipes, site-check page checks), then PHP tests of the pure helpers (php tests/run.php)
 pnpm format           # Prettier (JS, CSS, Twig)
 pnpm site-check       # Definition-of-done page checks against the running site (site-check.json; not in pnpm test)
 ```

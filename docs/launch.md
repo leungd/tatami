@@ -19,7 +19,7 @@ Set these on production before launch; each says where it lives.
 
 ## Site check
 
-`pnpm site-check` runs the Definition of done's page checks against the running site, so they are checked by command rather than by eye. It is not part of `pnpm test`: it needs a running site. Run it on Local before launch, and again against production after the launch push.
+`pnpm site-check` runs the Definition of done's page checks against the running site, so they are checked by command rather than by eye. It is not part of `pnpm test`: it needs a running site. Run it on Local before launch; to check production after the launch push, point `baseUrl` at the live site for that run.
 
 The site supplies its inputs in `site-check.json` at the theme root, committed with the theme and kept off WP Engine by `recipes/wpe/wpe-ignore`. The base ships no copy and names no site URL:
 
@@ -52,5 +52,3 @@ Local serves each site over HTTPS with its own self-signed certificate, which No
 ```bash
 NODE_EXTRA_CA_CERTS="$HOME/Library/Application Support/Local/run/router/nginx/certs/<site>.local.crt" pnpm site-check
 ```
-
-Or set `baseUrl` to the site's `http://` address.
