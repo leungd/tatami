@@ -53,12 +53,16 @@ export function checkPage(html) {
 }
 
 // An entry in `urls` is a path (200 or any redirect passes), or an object
-// stating what it must return: { url, status } or { url, redirect }.
+// stating what it must return: { url, status }, { url, redirect }, or both, as
+// { url, redirect, status: 301 } for a redirect that must be permanent.
 export function checkUrl(entry, status, location, baseUrl) {
   const expect = typeof entry === 'string' ? {} : entry;
   if (expect.redirect !== undefined) {
     if (status < 300 || status >= 400) {
       return `HTTP ${status}, expected a redirect to ${expect.redirect}`;
+    }
+    if (expect.status !== undefined && status !== expect.status) {
+      return `HTTP ${status}, expected a ${expect.status} redirect to ${expect.redirect}`;
     }
     const want = new URL(expect.redirect, baseUrl).href;
     const got = location ? new URL(location, baseUrl).href : '(none)';
@@ -106,6 +110,18 @@ export function configProblems(config) {
       if (!ok) {
         problems.push(
           `urls: ${JSON.stringify(entry)} must be a path, { url, status } or { url, redirect }`,
+        );
+      } else if (
+        typeof entry.redirect === 'string' &&
+        entry.status !== undefined &&
+        !(
+          Number.isInteger(entry.status) &&
+          entry.status >= 300 &&
+          entry.status < 400
+        )
+      ) {
+        problems.push(
+          `urls: ${JSON.stringify(entry)} pairs a redirect with a status that is not a redirect`,
         );
       }
     }

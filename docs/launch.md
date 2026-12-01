@@ -36,7 +36,7 @@ The site supplies its inputs in `site-check.json` at the theme root, committed w
   ],
   "urls": [
     "/practice-areas/family/",
-    { "url": "/old-about-page/", "redirect": "/about/" },
+    { "url": "/old-about-page/", "redirect": "/about/", "status": 301 },
     { "url": "/?s=fees", "status": 404 }
   ]
 }
@@ -47,7 +47,9 @@ The site supplies its inputs in `site-check.json` at the theme root, committed w
   - no `<h1>` **fails**; more than one **warns**, since a writer may add a body `<h1>`. Which `<h1>` the template rendered stays a review check.
   - anything but exactly one Yoast graph (`<script type="application/ld+json" class="yoast-schema-graph">`) **fails**, as does any other `application/ld+json` block.
   - any `itemscope` microdata **fails**.
-- `urls`: URLs checked for status only, fetched without following redirects — the previous site's URLs, and any page whose status matters. A bare path must return 200 or a 3xx. `{ "url", "redirect" }` must redirect to that page (compared as full URLs); `{ "url", "status" }` must return exactly that status, such as 404 for a page the site turns off.
+- `urls`: URLs checked for status only, fetched without following redirects — the previous site's URLs, and any page whose status matters. A bare path must return 200 or a 3xx. `{ "url", "redirect" }` must redirect to that page (compared as full URLs); `{ "url", "status" }` must return exactly that status, such as 404 for a page the site turns off. Give both, `{ "url", "redirect", "status": 301 }`, when the redirect must be permanent: a moved page's old URL should 301, so search engines carry its ranking to the new one, and a bare `redirect` passes a temporary 302 too.
+
+A URL may sit in both lists: `urls` checks the status it returns, `pages` checks the page it serves. List an old URL that still resolves in both to check each.
 
 A missing, empty or malformed `site-check.json` fails with the reason. The base check covers what every site shares; a site keeps its own checks for anything else it needs (forms, nav, its own schema nodes) in its own script.
 

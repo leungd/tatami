@@ -117,6 +117,16 @@ test('a URL with a stated redirect must redirect to that page', () => {
   );
 });
 
+test('a redirect with a stated status must be that kind of redirect', () => {
+  const entry = { url: '/old-about/', redirect: '/about/', status: 301 };
+  assert.equal(checkUrl(entry, 301, '/about/', base), null);
+  assert.match(
+    checkUrl(entry, 302, '/about/', base),
+    /HTTP 302, expected a 301 redirect to \/about\//,
+  );
+  assert.match(checkUrl(entry, 301, '/', base), /redirects to/);
+});
+
 test('a usable config passes, an unusable one says why', () => {
   assert.deepEqual(
     configProblems({
@@ -133,6 +143,15 @@ test('a usable config passes, an unusable one says why', () => {
   assert.deepEqual(configProblems({ baseUrl: base, urls: [{ url: '/x/' }] }), [
     'urls: {"url":"/x/"} must be a path, { url, status } or { url, redirect }',
   ]);
+  assert.deepEqual(
+    configProblems({
+      baseUrl: base,
+      urls: [{ url: '/x/', redirect: '/y/', status: 200 }],
+    }),
+    [
+      'urls: {"url":"/x/","redirect":"/y/","status":200} pairs a redirect with a status that is not a redirect',
+    ],
+  );
   assert.deepEqual(configProblems({ baseUrl: base, oldUrls: ['/a/'] }), [
     'pages and urls are both empty: nothing to check',
     'oldUrls is now urls',
