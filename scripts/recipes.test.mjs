@@ -113,4 +113,10 @@ test('wpe-ignore names the site-owned files, which no base checkout contains', (
     !shipped.some((rule) => matches(rule, 'SITE.md', false)),
     'SITE.md must not ship',
   );
+  assert.ok(
+    !shipped.some(
+      (rule) => matches(rule, 'docs', true) || matches(rule, 'docs/site', true),
+    ),
+    'docs/site/ must not ship',
+  );
 });
