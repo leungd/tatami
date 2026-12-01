@@ -10,6 +10,8 @@
  *
  * A method named after a field shadows Timber's magic meta lookup:
  * `post.services` is the method; `post.meta('services')` is still the raw value.
+ * PHP calls the method with parentheses: `$post->services` is Timber's raw
+ * meta read, and it caches the raw value over the method for later Twig reads.
  * The site adds its own computed fields here as methods.
  *
  *   {% for row in post.education %}{{ row.school }}, {{ row.degree }}{% endfor %}
