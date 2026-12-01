@@ -5,8 +5,11 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 ## 8.0.0 — 2026-12-01
 
 - The `<h1>` is the post's Heading, else its title; Derivatives keep their own notes in `SITE.md`; the conventions the Derivative audit found silent are written down, and the pieces sites kept rebuilding ship in the base. Major, because the Page shell's `hero_title_tag` setting is retired.
+- `pnpm lint` also fails a `tel:` href built with a `replace(…)` map (`tel-check`). Every phone link goes through `|tel`.
 
 **Upgrade**
+
+9. Run `pnpm lint`. For each `tel-check` hit on a `replace(…)` map, change `href="tel:{{ x|replace({…}) }}"` to `href="{{ x|tel }}"`, inside a check that the field is set. Fix one hit and run it again: the check reports the first hit in each file.
 
 ## 7.5.1 — 2026-12-01
 

@@ -77,6 +77,18 @@ test('flags a literal tel: before the |tel filter', () => {
   });
 });
 
+test('flags a tel: href built with a replace() map', () => {
+  const content = [
+    '<a',
+    "  href=\"tel:{{ phone|replace({'(': '', ')': '', ' ': '', '-': ''}) }}\"",
+    '>Call</a>',
+  ].join('\n');
+  assert.deepEqual(checkTelHref('views/footer.twig', content), {
+    file: 'views/footer.twig',
+    line: 2,
+  });
+});
+
 test('passes |tel used as the whole href, and a tel: built another way', () => {
   assert.equal(
     checkTelHref(

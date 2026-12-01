@@ -218,7 +218,7 @@ Sanctioned sources: **Lucide** for UI glyphs (ISC, `lucide-static`) and **Simple
 
 ### House Twig helpers
 `Tatami\Twig` (`lib/Twig.lib.php`, base plumbing) registers the filters every site needs on `timber/twig`. Each is a pure static function tested in `tests/run.php`:
-- `|tel` — a phone number as written → the **whole** href: `"(519) 821-5465 ext. 204"` → `tel:+15198215465,204`. Ten digits (or eleven starting with 1) get `+1`; a number entered with `+` keeps its country code; anything from the first letter on is the extension, dialled after a comma. No digits → `""`. Write `href="{{ phone|tel }}"` inside the field's `{% if %}` — never `href="tel:{{ phone|tel }}"` (`pnpm lint` fails it).
+- `|tel` — a phone number as written → the **whole** href: `"(519) 821-5465 ext. 204"` → `tel:+15198215465,204`. Ten digits (or eleven starting with 1) get `+1`; a number entered with `+` keeps its country code; anything from the first letter on is the extension, dialled after a comma. No digits → `""`. Write `href="{{ phone|tel }}"` inside the field's `{% if %}` — never `href="tel:{{ phone|tel }}"`, and never a `tel:` href built with a `replace(…)` map (`pnpm lint` fails both).
 - `|decode_entities` — text WordPress stores entity-encoded (term names, option values) decoded, so autoescape encodes it exactly once: `{{ term.name|decode_entities }}`.
 
 Before adding a Twig filter or function, check this list, and whether it is really a fact about one post — then it is a method on the post class ("Shape per-post data"), such as `post.primary_category`, not a helper. `Tatami\Site::add_to_twig()` is for helpers only this site needs; a helper a second site needs belongs in the base — open an issue on `leungd/tatami` (see "Issue tracker"), never copy it into a second site's `Site.lib.php`. A site never registers a house helper's name: Twig refuses a second filter of the same name, and every page fails until one is deleted.
@@ -425,7 +425,7 @@ composer install      # Install PHP dependencies (Timber)
 pnpm dev              # Start Vite dev server (HMR, full-page reload on PHP/Twig changes)
 pnpm build            # Production build → build/ directory with manifest
 pnpm preview          # Preview production build locally
-pnpm lint             # ESLint + Twig guardrails (no page template may hand-roll a <header>; no literal tel: before |tel)
+pnpm lint             # ESLint + Twig guardrails (no page template may hand-roll a <header>; no literal tel: before |tel or a replace() map)
 pnpm test             # Node tests (linter, recipes), then PHP tests of the pure helpers (php tests/run.php)
 pnpm format           # Prettier (JS, CSS, Twig)
 ```
