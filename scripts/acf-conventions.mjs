@@ -59,9 +59,7 @@ const checkParity = (group, recipe) => {
   const problems = [];
   const types = fieldTypes(group.fields);
   for (const [name, type] of fieldTypes(recipe.fields)) {
-    if (!types.has(name)) {
-      problems.push(`recipe field ${name} (${type}) is missing`);
-    } else if (types.get(name) !== type) {
+    if (types.has(name) && types.get(name) !== type) {
       problems.push(
         `recipe field ${name} is ${types.get(name)}, the recipe has ${type}`,
       );
@@ -106,6 +104,17 @@ export function checkGroups(
       }
       if (field.type === 'repeater' && inRepeater) {
         report(`${field.key} is a repeater nested in a repeater`);
+      }
+      if (field.type === 'textarea' && (field.new_lines ?? '') !== '') {
+        report(`${field.key} (textarea) must set new_lines ""`);
+      }
+      if (
+        field.type === 'wysiwyg' &&
+        (field.toolbar !== 'basic' || Number(field.media_upload) !== 0)
+      ) {
+        report(
+          `${field.key} (wysiwyg) must set toolbar "basic" and media_upload 0`,
+        );
       }
     });
 

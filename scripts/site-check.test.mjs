@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPage, oldUrlPasses } from './site-check.mjs';
+import { checkPage, checkUrl, configProblems } from './site-check.mjs';
 
 const graph =
   '<script type="application/ld+json" class="yoast-schema-graph">{"@context":"https://schema.org","@graph":[]}</script>';
@@ -78,12 +78,68 @@ test('the word itemscope in text is not microdata', () => {
   );
 });
 
-test('an old URL passes on 200 or a redirect, fails otherwise', () => {
-  assert.equal(oldUrlPasses(200), true);
-  assert.equal(oldUrlPasses(301), true);
-  assert.equal(oldUrlPasses(308), true);
-  assert.equal(oldUrlPasses(404), false);
-  assert.equal(oldUrlPasses(410), false);
-  assert.equal(oldUrlPasses(500), false);
-  assert.equal(oldUrlPasses(204), false);
+const base = 'https://example.local';
+
+test('a plain URL passes on 200 or a redirect, fails otherwise', () => {
+  for (const status of [200, 301, 308]) {
+    assert.equal(checkUrl('/old/', status, null, base), null);
+  }
+  for (const status of [404, 410, 500, 204]) {
+    assert.match(
+      checkUrl('/old/', status, null, base),
+      new RegExp(`HTTP ${status}`),
+    );
+  }
+});
+
+test('a URL with a stated status must return exactly that status', () => {
+  assert.equal(checkUrl({ url: '/?s=x', status: 404 }, 404, null, base), null);
+  assert.match(
+    checkUrl({ url: '/?s=x', status: 404 }, 200, null, base),
+    /HTTP 200, expected 404/,
+  );
+});
+
+test('a URL with a stated redirect must redirect to that page', () => {
+  const entry = { url: '/old-about/', redirect: '/about/' };
+  assert.equal(checkUrl(entry, 301, '/about/', base), null);
+  assert.equal(
+    checkUrl(entry, 301, 'https://example.local/about/', base),
+    null,
+  );
+  assert.match(
+    checkUrl(entry, 301, '/', base),
+    /redirects to https:\/\/example.local\/, expected/,
+  );
+  assert.match(
+    checkUrl(entry, 200, null, base),
+    /HTTP 200, expected a redirect/,
+  );
+});
+
+test('a usable config passes, an unusable one says why', () => {
+  assert.deepEqual(
+    configProblems({
+      baseUrl: base,
+      pages: ['/'],
+      urls: ['/old/', { url: '/x/', status: 404 }],
+    }),
+    [],
+  );
+  assert.deepEqual(configProblems({}), [
+    'baseUrl must be a full URL, e.g. "https://example.local"',
+    'pages and urls are both empty: nothing to check',
+  ]);
+  assert.deepEqual(configProblems({ baseUrl: base, urls: [{ url: '/x/' }] }), [
+    'urls: {"url":"/x/"} must be a path, { url, status } or { url, redirect }',
+  ]);
+  assert.deepEqual(configProblems({ baseUrl: base, oldUrls: ['/a/'] }), [
+    'pages and urls are both empty: nothing to check',
+    'oldUrls is now urls',
+  ]);
+});
+
+test('an <h1> inside a template element does not count', () => {
+  const html = page('<template><h1>Card</h1></template><h1>Title</h1>');
+  assert.deepEqual(checkPage(html).warnings, []);
 });

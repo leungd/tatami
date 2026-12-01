@@ -20,10 +20,12 @@
 
       <{{tag}} class="flex flex-col gap-y-32 max-w-full">
         {% block hero %}
-          {% include 'partials/hero.twig' with {
-            title: title,
-            heading_roles: post.heading_roles,
-          } %}
+          {% if not function('is_front_page') %}
+            {% include 'partials/hero.twig' with {
+              title: title,
+              heading_roles: post.heading_roles,
+            } %}
+          {% endif %}
         {% endblock %}
         {% block content %}
           <div class="fluid-grid py-16">

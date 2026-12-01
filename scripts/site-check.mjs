@@ -33,7 +33,7 @@ export function checkPage(html) {
 
   const markup = html
     .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+    .replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
   const h1s = (markup.match(/<h1[\s>]/gi) ?? []).length;
 
   if (h1s === 0) failures.push('no <h1>');
@@ -52,8 +52,66 @@ export function checkPage(html) {
   return { failures, warnings };
 }
 
-export function oldUrlPasses(status) {
-  return status === 200 || (status >= 300 && status < 400);
+// An entry in `urls` is a path (200 or any redirect passes), or an object
+// stating what it must return: { url, status } or { url, redirect }.
+export function checkUrl(entry, status, location, baseUrl) {
+  const expect = typeof entry === 'string' ? {} : entry;
+  if (expect.redirect !== undefined) {
+    if (status < 300 || status >= 400) {
+      return `HTTP ${status}, expected a redirect to ${expect.redirect}`;
+    }
+    const want = new URL(expect.redirect, baseUrl).href;
+    const got = location ? new URL(location, baseUrl).href : '(none)';
+    return got === want ? null : `redirects to ${got}, expected ${want}`;
+  }
+  if (expect.status !== undefined) {
+    return status === expect.status
+      ? null
+      : `HTTP ${status}, expected ${expect.status}`;
+  }
+  return status === 200 || (status >= 300 && status < 400)
+    ? null
+    : `HTTP ${status}`;
+}
+
+export function configProblems(config) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    return ['site-check.json must be an object'];
+  }
+  const problems = [];
+  const { baseUrl, pages = [], urls = [] } = config;
+  try {
+    new URL(baseUrl);
+  } catch {
+    problems.push('baseUrl must be a full URL, e.g. "https://example.local"');
+  }
+  if (!Array.isArray(pages)) problems.push('pages must be a list of paths');
+  if (!Array.isArray(urls)) problems.push('urls must be a list');
+  if (Array.isArray(pages) && Array.isArray(urls)) {
+    if (pages.length + urls.length === 0) {
+      problems.push('pages and urls are both empty: nothing to check');
+    }
+    for (const path of pages) {
+      if (typeof path !== 'string') {
+        problems.push(`pages: ${JSON.stringify(path)} is not a path`);
+      }
+    }
+    for (const entry of urls) {
+      const ok =
+        typeof entry === 'string' ||
+        (entry &&
+          typeof entry.url === 'string' &&
+          (Number.isInteger(entry.status) ||
+            typeof entry.redirect === 'string'));
+      if (!ok) {
+        problems.push(
+          `urls: ${JSON.stringify(entry)} must be a path, { url, status } or { url, redirect }`,
+        );
+      }
+    }
+  }
+  if ('oldUrls' in config) problems.push('oldUrls is now urls');
+  return problems;
 }
 
 const fetchError = (err) => {
@@ -76,7 +134,13 @@ async function main() {
     );
     process.exit(1);
   }
-  const { baseUrl, pages = [], oldUrls = [] } = config;
+  const problems = configProblems(config);
+  if (problems.length) {
+    console.error(`site-check: ${fileURLToPath(CONFIG)} is not usable:`);
+    for (const p of problems) console.error(`  ${p}`);
+    process.exit(1);
+  }
+  const { baseUrl, pages = [], urls = [] } = config;
   let failed = 0;
   let warned = 0;
 
@@ -103,16 +167,19 @@ async function main() {
     if (result.warnings.length) warned++;
   }
 
-  for (const path of oldUrls) {
-    const url = new URL(path, baseUrl);
+  for (const entry of urls) {
+    const url = new URL(typeof entry === 'string' ? entry : entry.url, baseUrl);
     try {
       const res = await fetch(url, { redirect: 'manual' });
       const location = res.headers.get('location');
-      const pass = oldUrlPasses(res.status);
+      const problem = checkUrl(entry, res.status, location, baseUrl);
       console.log(
-        `${pass ? 'PASS' : 'FAIL'} ${url} → ${res.status}${location ? ` ${location}` : ''}`,
+        `${problem ? 'FAIL' : 'PASS'} ${url} → ${res.status}${location ? ` ${location}` : ''}`,
       );
-      if (!pass) failed++;
+      if (problem) {
+        console.log(`  fail: ${problem}`);
+        failed++;
+      }
     } catch (err) {
       console.log(`FAIL ${url}\n  fail: ${fetchError(err)}`);
       failed++;
@@ -120,7 +187,7 @@ async function main() {
   }
 
   console.log(
-    `\n${pages.length + oldUrls.length} checked: ${failed} failed, ${warned} warned`,
+    `\n${pages.length + urls.length} checked: ${failed} failed, ${warned} warned`,
   );
   if (failed) process.exit(1);
 }

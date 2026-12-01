@@ -12,7 +12,7 @@ Set these on production before launch; each says where it lives.
 - [ ] **Firm type set** in `Site.lib.php` with the `tatami/schema/firm_type` filter (see `docs/schema.md`).
 - [ ] **Firm fields filled** (Site Settings): the main Office address exactly as the Google Business Profile shows it; phone, fax, email; Offices only if there is more than one; Area served (see `docs/schema.md`).
 - [ ] **Schema checks run** — the Definition-of-done schema checks in AGENTS.md, on the pages listed there.
-- [ ] **Site check passes**: `pnpm site-check` exits 0 against the site, with the launch's old URLs in `site-check.json` (see "Site check" below).
+- [ ] **Site check passes**: `pnpm site-check` exits 0 against the site, with the launch's old URLs in `urls` in `site-check.json` (see "Site check" below).
 - [ ] **Theme dev files kept off WP Engine**: `recipes/wpe/wpe-ignore` is in `app/public/` as both `.wpe-push-ignore` and `.wpe-pull-ignore`, identical, and `/wp-content/themes/tatami/AGENTS.md` returns 404 on production with a cache-busting query (see `docs/deploy.md`).
 - [ ] **Content importers deleted**: any script, class or WP-CLI command the site used to import its content is removed from the theme before the launch push. Import code is one-off and never ships to production.
 - [ ] **Assets built before the push**: `pnpm build` ran; WP Engine never builds.
@@ -34,16 +34,22 @@ The site supplies its inputs in `site-check.json` at the theme root, committed w
     "/team/jane-doe/",
     "/a-post/"
   ],
-  "oldUrls": ["/old-about-page/", "/practice-areas/family/"]
+  "urls": [
+    "/practice-areas/family/",
+    { "url": "/old-about-page/", "redirect": "/about/" },
+    { "url": "/?s=fees", "status": 404 }
+  ]
 }
 ```
 
-- `baseUrl`: the site to check. `pages` and `oldUrls` are paths resolved against it (a full URL is used as is).
+- `baseUrl`: the site to check. `pages` and `urls` are paths resolved against it (a full URL is used as is).
 - `pages`: the pages the Definition of done names — the front page, a Professional, a Service, a post in each Attribution state, a page with FAQs — plus any template worth a check. Each must return 2xx (redirects are followed), then:
   - no `<h1>` **fails**; more than one **warns**, since a writer may add a body `<h1>`. Which `<h1>` the template rendered stays a review check.
   - anything but exactly one Yoast graph (`<script type="application/ld+json" class="yoast-schema-graph">`) **fails**, as does any other `application/ld+json` block.
   - any `itemscope` microdata **fails**.
-- `oldUrls`: the previous site's URLs. Each is fetched without following redirects and must return 200 or a 3xx; a 404 or any other status fails. The redirect target is printed, so check it lands where it should.
+- `urls`: URLs checked for status only, fetched without following redirects — the previous site's URLs, and any page whose status matters. A bare path must return 200 or a 3xx. `{ "url", "redirect" }` must redirect to that page (compared as full URLs); `{ "url", "status" }` must return exactly that status, such as 404 for a page the site turns off.
+
+A missing, empty or malformed `site-check.json` fails with the reason. The base check covers what every site shares; a site keeps its own checks for anything else it needs (forms, nav, its own schema nodes) in its own script.
 
 It prints PASS, WARN or FAIL per URL and exits non-zero on any failure.
 

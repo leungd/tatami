@@ -198,7 +198,7 @@ test('passes a site copy of a recipe that keeps its names and types and adds fie
   assert.deepEqual(checkGroups([copy], [recipe]), []);
 });
 
-test('fails a site copy of a recipe that renames, retypes or drops a field', () => {
+test('fails a site copy of a recipe that retypes a field it kept, and allows one it left out', () => {
   const copy = group('group_acme_people', [
     field('field_acme_pp_title', 'title', 'text'),
     field('field_acme_pp_links', 'links', 'repeater', {
@@ -208,7 +208,6 @@ test('fails a site copy of a recipe that renames, retypes or drops a field', () 
     }),
   ]);
   assert.deepEqual(checkGroups([copy], [recipe]), [
-    'group_acme_people: recipe field job_title (text) is missing',
     'group_acme_people: recipe field links.url is text, the recipe has url',
   ]);
 });
@@ -289,4 +288,39 @@ test('the site field groups and the recipes keep the house ACF conventions', () 
     new URL('../acf-conventions.json', import.meta.url).pathname,
   );
   assert.deepEqual(checkGroups(site, recipes, config), []);
+});
+
+test('fails a textarea that adds paragraphs or line breaks, passes plain text', () => {
+  const groups = [
+    group('group_acme_about', [
+      field('field_acme_ab_plain', 'plain', 'textarea', { new_lines: '' }),
+      field('field_acme_ab_unset', 'unset', 'textarea'),
+      field('field_acme_ab_autop', 'autop', 'textarea', {
+        new_lines: 'wpautop',
+      }),
+    ]),
+  ];
+  assert.deepEqual(checkGroups(groups), [
+    'group_acme_about: field_acme_ab_autop (textarea) must set new_lines ""',
+  ]);
+});
+
+test('fails a WYSIWYG without the basic toolbar or with media upload', () => {
+  const groups = [
+    group('group_acme_about', [
+      field('field_acme_ab_ok', 'ok', 'wysiwyg', {
+        toolbar: 'basic',
+        media_upload: 0,
+      }),
+      field('field_acme_ab_full', 'full', 'wysiwyg', {
+        toolbar: 'full',
+        media_upload: 0,
+      }),
+      field('field_acme_ab_media', 'media', 'wysiwyg', { toolbar: 'basic' }),
+    ]),
+  ];
+  assert.deepEqual(checkGroups(groups), [
+    'group_acme_about: field_acme_ab_full (wysiwyg) must set toolbar "basic" and media_upload 0',
+    'group_acme_about: field_acme_ab_media (wysiwyg) must set toolbar "basic" and media_upload 0',
+  ]);
 });
