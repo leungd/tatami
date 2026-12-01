@@ -101,8 +101,8 @@
    ========================================================================== */
 
 .fluid-grid {
-  --col-gap: clamp(1rem, 3vw, 4rem);
-  --content-max-width: var(--breakpoint-lg);
+  --col-gap: clamp(1rem, 2.5vw, 2.5rem);
+  --content-max-width: var(--breakpoint-xl);
   --padding-left: clamp(
     calc(env(safe-area-inset-left, 0rem) + 1rem),
     2vw,

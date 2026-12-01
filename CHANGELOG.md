@@ -2,6 +2,14 @@
 
 One entry per version, newest first. **Upgrade** lists what a derivative does by hand when it pulls that version; a version without it needs nothing. A derivative that skips versions works through every Upgrade list between its version and the new one, oldest first.
 
+## 7.3.0 — 2026-11-30
+
+- `.fluid-grid` is wider and its gaps smaller: `--content-max-width` is `--breakpoint-xl` (80rem, was `--breakpoint-lg`), and `--col-gap` tops out at 2.5rem (`clamp(1rem, 2.5vw, 2.5rem)`, was `clamp(1rem, 3vw, 4rem)`). Columns no longer narrow as the viewport widens. Layouts change only on viewports wider than about 1024px.
+
+**Upgrade**
+
+1. A site that keeps its current layout: set `--content-max-width: var(--breakpoint-lg)` and `--col-gap: clamp(1rem, 3vw, 4rem)` on `.fluid-grid` in its `src/css/tailwind.css`. Otherwise, check the site's pages at 1440px and 1920px.
+
 ## 7.2.3 — 2026-11-06
 
 - The Professional recipe's instructions drop the schema jargon: `profile_links` is shorter and names no particular regulator, and `job_title` and `services` say what to enter, not where it goes in the graph.

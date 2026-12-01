@@ -269,6 +269,7 @@ The theme includes a custom `.fluid-grid` — a 12-column CSS Grid with named li
 - Grid lines: `full-start`, `content-start`, `col-1`–`col-12`, `content-end`, `full-end`
 - Place items using arbitrary grid-column values: `col-[content-start/content-end]`, `col-[col-3/col-10]`, `col-[full-start/full-end]`
 - Use the grid for page-level layout. Use Tailwind's `grid` and `flex` for component-level layout.
+- A site sets the grid's width and gap by overriding `--content-max-width` and `--col-gap` on `.fluid-grid` in its `src/css/tailwind.css`.
 
 **`.fluid-grid` places its _direct children_ only** (that's how CSS Grid works — `col-[…]` on a grandchild does nothing). So put `.fluid-grid` on the section, give each region **one** placed wrapper, and let that region's content flow *inside* it with normal flow (`space-y-*`, flex) — don't stamp `col-[…]` on every element.
 
