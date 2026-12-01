@@ -58,6 +58,7 @@ lib/Vite.lib.php       → Tatami\Vite — Vite ↔ WordPress bridge (dev server
 lib/Schema.lib.php     → Tatami\Schema — extends Yoast's schema graph (pure core + WordPress adapter); base plumbing
 lib/Attribution.lib.php → Tatami\Attribution — a blog post's public credit (Firm / Written by / Reviewed by); base plumbing
 lib/SocialProfiles.lib.php → Tatami\SocialProfiles — the Firm's social profiles from Yoast Site representation (pure); base plumbing
+lib/Menus.lib.php      → Tatami\Menus — which nav menu items a visitor sees (draft and private pages dropped; pure); base plumbing
 lib/Faqs.lib.php       → Tatami\Faqs — the FAQs blocks: registration, render, schema facts; base plumbing
 lib/Twig.lib.php       → Tatami\Twig — the house Twig helpers (|tel, |decode_entities), pure and tested; base plumbing
 blocks/                → block.json per theme block (faqs, faq) and the unbuilt editor script and editor styles
@@ -272,7 +273,7 @@ Self-hosted fonts (the default):
 
 Hosted fonts that can't be self-hosted (Adobe Fonts / Typekit): register their own `wp_enqueue_style` in `Site.lib.php` — never by editing `Assets.lib.php`.
 
-The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Faqs.lib.php` + `Twig.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `Post.lib.php` + `Page.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
+The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Menus.lib.php` + `Faqs.lib.php` + `Twig.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `Post.lib.php` + `Page.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
 
 ### Add brand colors
 Define in `src/css/tailwind.css` under `@theme`:
@@ -421,6 +422,7 @@ The base ships a semantic skeleton in `header.twig` (`<nav aria-label="Primary">
 - Comments are disabled site-wide in the base; a site that genuinely needs them removes the three comment filters and the admin-menu removal in `Tatami\Site::__construct()`.
 - Author archives return 404 (`Tatami\Site::disable_author_archives()`) — unused on client sites and an enumeration vector. A site that needs them removes that hook and uses `Timber::get_user()`.
 - Tag and date archives return 404 (`Tatami\Site::disable_tag_and_date_archives()`) — thin pages that only repeat posts listed elsewhere, kept out of the index. Category archives, author handling and search are unaffected. A site that needs them removes that hook in `Tatami\Site::__construct()`; `archive.php` already titles both.
+- Draft and private pages drop out of menus (`Tatami\Site::hide_unpublished_menu_pages()` on `wp_nav_menu_objects`), so a visitor never follows a menu link to a page that isn't public. A page item stays only while its page is published; custom links and every other object type always stay. The decision is the pure `Tatami\Menus::visible()`, tested in `tests/run.php`. The admin menu editor still lists the item, and it reappears when the page is published; a dropped page's sub-items move up to the top level. A site that wants them shown removes that hook in `Tatami\Site::__construct()`.
 - The WordPress user is never public. The REST users endpoints (`/wp/v2/users`, `/wp/v2/users/<id>`) exist only for users who can `edit_posts` (`Tatami\Site::hide_users_endpoints()`), and core's users sitemap is removed (`Tatami\Site::remove_users_sitemap()`); the feed and oEmbed credit the Attribution (`docs/attribution.md`). Login-form probing is out of scope.
 - Password-protected content renders Timber's password form (filter enabled in `Tatami\Site::__construct()`).
 - Front-end titles are entity-decoded (`Tatami\Site::decode_title_entities()`, hooked on `the_title` at `template_redirect` time) so Twig's autoescape encodes them exactly once — WP's default filter chain pre-encodes ampersands and emits numeric references for quotes/dashes, which would otherwise double-encode. The hook is deliberately scoped to front-end template rendering; REST and feed output keep WP's encoding. The site name gets the same treatment in `add_to_context()` (`get_bloginfo('name')` pre-encodes too).

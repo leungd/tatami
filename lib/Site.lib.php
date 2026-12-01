@@ -38,6 +38,11 @@ class Site extends TimberSite {
         add_filter( 'rest_endpoints', array( $this, 'hide_users_endpoints' ) );
         add_filter( 'wp_sitemaps_add_provider', array( $this, 'remove_users_sitemap' ), 10, 2 );
 
+        // Draft and private pages drop out of menus. wp_nav_menu_objects runs
+        // for wp_nav_menu() and Timber menus but not the admin menu editor, so
+        // the item stays in the menu and returns when the page is published.
+        add_filter( 'wp_nav_menu_objects', array( $this, 'hide_unpublished_menu_pages' ) );
+
         // WP's the_title chain entity-encodes output (convert_chars encodes
         // ampersands; wptexturize emits numeric references for quotes/dashes);
         // Twig autoescape then escapes again. Decoding lets titles escape
@@ -145,6 +150,10 @@ class Site extends TimberSite {
     // Core's sitemap (live only without Yoast) lists author archives by login slug.
     public function remove_users_sitemap( $provider, $name ) {
         return 'users' === $name ? false : $provider;
+    }
+
+    public function hide_unpublished_menu_pages( $items ) {
+        return Menus::visible( (array) $items, 'get_post_status' );
     }
 
     public function disable_xmlrpc_pingbacks( $methods ) {
