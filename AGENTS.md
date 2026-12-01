@@ -8,6 +8,10 @@ Tatami is a WordPress starter theme. Each site built on it is a **derivative** �
 
 **A derivative's `main` mirrors upstream; the site lives on `site-build`.** `main` never carries site work, so it fast-forwards to `upstream/main` and stays the clean base to diff against. A base update reaches the site by merging `main` into `site-build`, then working through that version's Upgrade steps in `CHANGELOG.md`. A page or feature is built on a `feat/…` branch from `site-build` and merged back. Local serves whatever branch is checked out, so the checkout never stays on `main` — the site would render as the bare base.
 
+**A site's own notes live in `SITE.md`.** It sits at the theme root, with `docs/site/` beside it only when there is more to say; both are versioned with the theme and never reach WP Engine (`recipes/wpe/wpe-ignore` excludes them). Read `SITE.md` if it exists. The base never names a site's file, template or field.
+
+**Base docs and checks are read-only in a derivative.** AGENTS.md, `docs/` (outside `docs/site/`), `CONTEXT.md`, `recipes/`, the base lint and the base tests stay as upstream ships them, so every base merge applies cleanly. A base rule that gets in the way is never rewritten or relaxed to fit the site: record the conflict and the site's workaround in `SITE.md`, and raise it as an issue on `leungd/tatami` (see "Issue tracker").
+
 ## Where the details live
 
 This file is the always-loaded core: identity, rules, and the invariants of each house tool. The full write-up of each tool — behaviour, markup, field recipes — lives in `docs/`. Read the doc **before** working on that area; the core only tells you what must not break.
@@ -368,11 +372,12 @@ templating can't solve:
 - Access ACF fields via: `{{ post.meta('field_name') }}` or `{{ options.field_name }}` (see `docs/acf-fields.md`)
 - Use Twig filters for display logic: `{{ post.date | date('F j, Y') }}`; the house helpers (`|tel`, `|decode_entities`) are under "House Twig helpers"
 - Never put PHP logic in Twig — data transformation is a method on the post class (see "Shape per-post data") or, for page context, the router
-- `pnpm format` formats all Twig templates except `views/base.twig` and `views/header.twig`,
-  listed in `.prettierignore` — the Twig plugin's parser cannot handle `base.twig`'s dynamic
-  `<{{tag}}>` wrapper, nor `header.twig`'s `{% if %}` tags inside an element's attribute list.
-  Format those files by hand: 2-space indent, same as every other template. Any new template
-  hitting either pattern must also be added to `.prettierignore`.
+- `pnpm format` formats every Twig template not listed in `.prettierignore`. The Twig plugin's
+  parser cannot handle a template with a dynamic element name (`<{{tag}}>`) or with tags inside
+  an element's attribute list (`{% if %}` among attributes); the base lists its own two,
+  `views/base.twig` and `views/header.twig`. Format listed files by hand: 2-space indent, same
+  as every other template. Any template hitting either pattern must also be added to
+  `.prettierignore`.
 
 ## Navigation
 
@@ -433,7 +438,7 @@ pnpm test             # Node tests (linter, recipes), then PHP tests of the pure
 pnpm format           # Prettier (JS, CSS, Twig)
 ```
 
-`tests/run.php` runs with plain `php` — no WordPress, no PHPUnit — and exits without output unless run from the CLI. It loads the pure libs under test, then every `tests/test-*.php`, and exits 1 on any failure. It defines `__()` as a pass-through, so a pure helper may translate its strings. Shared helpers: `assert_equal()`, `assert_true()`, and `yoast_graph_fixture( 'post' | 'front' | 'professional' | 'service' )`, a realistic Yoast 22+ graph. `scripts/recipes.test.mjs` checks that every file in `recipes/acf/` parses and keeps the `SITE` placeholder in every key, and that every top-level theme entry either ships or is excluded by `recipes/wpe/wpe-ignore`, never both.
+`tests/run.php` runs with plain `php` — no WordPress, no PHPUnit — and exits without output unless run from the CLI. It loads the pure libs under test, then every `tests/test-*.php`, and exits 1 on any failure. It defines `__()` as a pass-through, so a pure helper may translate its strings. Shared helpers: `assert_equal()`, `assert_true()`, and `yoast_graph_fixture( 'post' | 'front' | 'professional' | 'service' )`, a realistic Yoast 22+ graph. `scripts/recipes.test.mjs` checks that every file in `recipes/acf/` parses and keeps the `SITE` placeholder in every key, and that every top-level theme entry either ships or is excluded by `recipes/wpe/wpe-ignore`, never both — including the site notes (`SITE.md`, `docs/site/`), which the recipe names though no base checkout has them.
 
 ### How Vite integration works
 - **Dev:** Vite writes `build/hot` file → `Vite.lib.php` detects it → assets served from dev server with HMR
