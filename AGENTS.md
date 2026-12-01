@@ -418,7 +418,7 @@ pnpm format           # Prettier (JS, CSS, Twig)
 - `lib/Assets.lib.php` enqueues both the extracted CSS and the JS module via `wp_enqueue_*`
 
 ### Before committing
-1. Bump the version in `style.css` and `package.json` and add its `CHANGELOG.md` entry (see "Base changes that sites must adopt")
+1. In the base, a version is a push, not a commit. The first commit after a push bumps the version in `style.css` and `package.json` and opens its `CHANGELOG.md` entry; later commits before the next push add to that entry and raise the bump only if they need a larger one (see "Base changes that sites must adopt")
 2. Run `pnpm build` to ensure production build succeeds
 3. Run `pnpm lint` and `pnpm format`
 4. Never commit `node_modules/`, `vendor/`, or anything under `build/`

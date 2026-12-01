@@ -5,6 +5,7 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 ## 7.4.0 — 2026-11-30
 
 - The Professional recipe adds an `education` repeater (`school`, `degree`, `year`). `Tatami\Schema` adds each distinct school to the Person as `alumniOf` (an EducationalOrganization). See `docs/schema.md`.
+- AGENTS.md: a base version is a push, not a commit; commits between pushes share one version and one entry.
 
 **Upgrade** — optional; a site without the field emits no `alumniOf`.
 
