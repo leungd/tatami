@@ -6,6 +6,7 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 
 - The `<h1>` is the post's Heading, else its title; Derivatives keep their own notes in `SITE.md`; the conventions the Derivative audit found silent are written down, and the pieces sites kept rebuilding ship in the base. Major, because the Page shell's `hero_title_tag` setting is retired.
 - `Tatami\Site::options()` shapes the options page values, and `add_to_context()` fills `options` from it. It is always an array, empty without ACF (the key was missing before). A site shapes an options field there — repeater rows, IDs to objects — the way a post class shapes a post's fields; page context stays in the router.
+- `Tatami\Page` (`lib/Page.lib.php`, site surface) is the Timber post class for pages, mapped for `page` in `Tatami\Site::post_classes()`. `post` on a page template, the front page and the posts page is now a `Tatami\Page`; it adds no methods yet, so pages render as before. Page-level methods go here.
 
 **Upgrade**
 
