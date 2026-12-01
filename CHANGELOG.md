@@ -5,8 +5,11 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 ## 8.0.0 — 2026-12-01
 
 - The `<h1>` is the post's Heading, else its title; Derivatives keep their own notes in `SITE.md`; the conventions the Derivative audit found silent are written down, and the pieces sites kept rebuilding ship in the base. Major, because the Page shell's `hero_title_tag` setting is retired.
+- AGENTS.md, Identity: a site's own notes live in `SITE.md` at the theme root, with `docs/site/` only when there is more to say. Base docs, `CONTEXT.md`, the recipes, the base lint and the base tests are read-only in a derivative; a base rule in the way is recorded in `SITE.md` and raised as an issue on the base repo. `recipes/wpe/wpe-ignore` excludes `SITE.md` and `docs/site/`, and `pnpm test` checks it does. The `.prettierignore` guidance names the patterns the Twig parser can't handle, not particular templates.
 
 **Upgrade**
+
+6. Move the site's own notes out of the base files into `SITE.md` at the theme root (and `docs/site/` if there is more to say): anything the site added to AGENTS.md, `docs/`, `CONTEXT.md`, `recipes/`, `.prettierignore`'s comments, the base lint or the base tests. Then restore those base files to match upstream: list them with `git diff main --stat -- AGENTS.md CONTEXT.md docs recipes scripts tests eslint.config.js`, check each for site notes to keep, and run `git checkout main -- <path>`. A base rule the site had relaxed goes in `SITE.md` as a known conflict, and is raised as an issue on the base repo. Keep the site's own entries in `.prettierignore`, and its own test files. Finally add `wp-content/themes/tatami/SITE.md` and `wp-content/themes/tatami/docs/site/` to both `app/public/.wpe-push-ignore` and `app/public/.wpe-pull-ignore`, which must stay identical.
 
 ## 7.5.1 — 2026-12-01
 
