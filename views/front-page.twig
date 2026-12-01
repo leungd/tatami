@@ -1,5 +1,11 @@
 {% extends 'base.twig' %}
 
+{# The front page has no hero by design: a site's front-page.twig prints
+   post.heading_roles.h1 as its <h1> wherever its design puts it. #}
+{% block hero %}
+
+{% endblock %}
+
 {% block content %}
   {% if post %}
     <div class="fluid-grid">

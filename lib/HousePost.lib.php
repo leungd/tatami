@@ -3,8 +3,8 @@
  * The parent of every house post class (Tatami\Post, Tatami\Page,
  * Tatami\Professional), and the post class Services load as directly.
  *
- * Carries the Heading: the post's keyword line, which the hero prints as the
- * <h1> with the title as its label (docs/hero.md). The base reads the house
+ * Carries the Heading: the post's keyword line, which templates print as the
+ * <h1>, the hero with the title as its label (docs/hero.md). The base reads the house
  * field `heading` (recipes/acf/group_SITE_heading.json). A site whose keyword
  * field has another name overrides heading() to read it, here for every type
  * or in one post class for that type, and never renames the live field.
