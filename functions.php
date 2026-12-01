@@ -13,6 +13,8 @@ require_once __DIR__ . '/lib/Queries.lib.php';
 require_once __DIR__ . '/lib/SocialProfiles.lib.php';
 require_once __DIR__ . '/lib/Menus.lib.php';
 require_once __DIR__ . '/lib/Site.lib.php';
+require_once __DIR__ . '/lib/Heading.lib.php';
+require_once __DIR__ . '/lib/HousePost.lib.php';
 require_once __DIR__ . '/lib/Post.lib.php';
 require_once __DIR__ . '/lib/Page.lib.php';
 require_once __DIR__ . '/lib/Professional.lib.php';

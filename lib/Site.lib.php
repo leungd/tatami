@@ -77,6 +77,7 @@ class Site extends TimberSite {
             'post'                               => Post::class,
             'page'                               => Page::class,
             Schema::post_types()['professional'] => Professional::class,
+            Schema::post_types()['service']      => HousePost::class,
         ) + $classmap;
     }
 

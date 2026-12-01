@@ -25,6 +25,7 @@ require_once __DIR__ . '/../lib/Attribution.lib.php';
 require_once __DIR__ . '/../lib/Faqs.lib.php';
 require_once __DIR__ . '/../lib/Twig.lib.php';
 require_once __DIR__ . '/../lib/Menus.lib.php';
+require_once __DIR__ . '/../lib/Heading.lib.php';
 
 $failures = [];
 $passes   = 0;

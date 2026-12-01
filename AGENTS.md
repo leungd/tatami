@@ -50,6 +50,8 @@ Vocabulary (Firm, Professional, Service, Host, House tool, Base plumbing, Site s
 functions.php          → Bootstraps everything (autoload, init Timber, instantiate classes)
 lib/Site.lib.php       → Tatami\Site class (extends Timber\Site) — CPTs, taxonomies, context, hooks, hardening
 lib/Queries.lib.php    → Tatami\Queries class — reusable Timber queries (featured images, services, etc.)
+lib/Heading.lib.php    → Tatami\Heading — the Heading rule: which of a Heading and a title is the <h1> (pure); base plumbing
+lib/HousePost.lib.php  → Tatami\HousePost — the parent of every house post class and the class Services load as (heading(), heading_roles())
 lib/Post.lib.php       → Tatami\Post — the Timber post class for a blog post (primary_category(), attribution())
 lib/Page.lib.php       → Tatami\Page — the Timber post class for a page; the home for page-level methods
 lib/Professional.lib.php → Tatami\Professional — the Timber post class for a Professional; shapes its fields for Twig
@@ -122,7 +124,7 @@ Comment only to record something the code cannot state for itself — a non-obvi
 6. If its templates need computed data from its fields, give it a post class (see "Shape per-post data"), not a router
 
 ### Shape per-post data (post classes)
-PHP prepares data; Twig presents it. Anything computed about a post — normalizing a repeater, filtering, joining, fallbacks — is a method on that post type's class (`Tatami\Post` for blog posts, `Tatami\Page` for pages, `Tatami\Professional` for Professionals, each extending `Timber\Post`), registered in `Tatami\Site::post_classes()` through `timber/post/classmap`. Timber builds the class wherever it loads the post, so the method works on the single page, in lists and through relationships alike, and no `single-{post_type}.php` router or post-type branch in `single.php` is needed to shape it.
+PHP prepares data; Twig presents it. Anything computed about a post — normalizing a repeater, filtering, joining, fallbacks — is a method on that post type's class (`Tatami\Post` for blog posts, `Tatami\Page` for pages, `Tatami\Professional` for Professionals, each extending `Tatami\HousePost`, which carries the Heading (see "Hero") and is the class Services load as), registered in `Tatami\Site::post_classes()` through `timber/post/classmap`. Timber builds the class wherever it loads the post, so the method works on the single page, in lists and through relationships alike, and no `single-{post_type}.php` router or post-type branch in `single.php` is needed to shape it.
 - A method is named after the field it shapes and always returns its documented type — an array, empty when the field is blank or ACF is inactive; never a row count or `false`. A method shadows Timber's magic meta lookup of the same name: `post.services` is the method, `post.meta('services')` the raw value. PHP calls it as `$post->services()`: the property `$post->services` is Timber's raw meta read, and caching it hides the method from Twig for the rest of the request.
 - The class holds facts about the post itself: anything worked out from its own fields and the posts they link to, even when that takes a query. The method owns the fact and calls a `Tatami\Queries` method for the fetch (a Professional's top-level practice areas, derived from its own `services`). Data that depends on the page showing it (Related Posts, other Professionals) stays in the router, through `Tatami\Queries`.
 - `lib/Post.lib.php` ships `primary_category()`: a post's one category to show, as a `Timber\Term` or `null` — Yoast's primary category when Yoast is active and the term still resolves to a category, else the post's first category. Templates read `post.primary_category` and print `category.name|decode_entities`. It also ships `attribution()`: the post's resolved Attribution (see "Attribution (house tool)"), read as `post.attribution`.
@@ -135,7 +137,7 @@ In Twig, read a field or method directly; `{% set %}` an alias only when the tem
 1. Create `page-{slug}.twig` in `views/` — `page.php` auto-resolves it by slug
 2. If the page needs custom context (queries, ACF fields), add logic in `page.php` with a slug check
 3. Extend `page.twig` — the Page shell — and override only what differs, usually the `content` block. The one exception: a page that skips the hero extends `base.twig` directly (see `docs/hero.md`)
-4. `page.twig` embeds the hero, so a page-specific template cannot reach `heroBody` or the other embed blocks without overriding `hero` wholesale and duplicating the shell. The shell exposes what a page-specific template may change as top-level `{% set %}`s written `|default(...)` — in Twig the parent's `set` runs after the child's and overwrites it, so a plain `set` in `page.twig` cannot be overridden. The base ships one: `hero_title_tag`, which the router sets to `'h1'` unless the page body carries its own `<h1>`; a page template whose `<h1>` lives outside the body (an ACF field, a module) sets it to `'p'`. A site adds its own the same way (e.g. a header overlay)
+4. `page.twig` includes the hero, so a page-specific template cannot reach `heroBody` or the partial's other blocks without overriding `hero` wholesale and duplicating the shell. The shell exposes what a page-specific template may change as top-level `{% set %}`s written `|default(...)` — in Twig the parent's `set` runs after the child's and overwrites it, so a plain `set` in `page.twig` cannot be overridden. The base ships none: the hero's `<h1>` follows the page's Heading with no setting (see "Hero"). A site adds its own the same way (e.g. a header overlay)
 5. A shell setting that can legitimately be `false` defaults with `??`, not `|default`: `|default` replaces any empty value, so with a truthy default it swallows a child's `false`. Write `{% set header_overlay = header_overlay ?? true %}`; `{% set header_overlay = header_overlay|default(true) %}` can never be turned off
 
 ### Front page & posts page (house routing pattern)
@@ -148,7 +150,7 @@ The standard setup is a static "Home" page + a "Blog" posts page assigned under 
 
 ### Hero (house tool)
 
-Every page's hero renders from `partials/hero.twig` through `{% block hero %}` in `base.twig`. **Never hand-roll a `<header>` in a `single-*` / `page-*` template** — override the block, `embed` the partial, and extend its `heroBody` / `heroMedia` blocks (`pnpm lint` enforces this floor). The partial is a frame, not a look: a site's hero design lives in its own copy of the partial, and templates change only its content (`docs/hero.md`); a page that genuinely can't use it may skip it only on the conditions in `docs/hero.md`. **Exactly one `<h1>` per page, on the keyword heading**: the hero title stays a `<p>` label unless the title is the whole heading; heading level is semantic, not visual. Routers assign `featured_image` via `Tatami\Queries::featured_image_with_fallback($post)`; templates read `.src`, `.alt`, `.width`, `.height`. Full write-up, the `single.twig` reference, and the page-structure rules: `docs/hero.md`.
+Every page's hero renders from `partials/hero.twig` through `{% block hero %}` in `base.twig`. **Never hand-roll a `<header>` in a `single-*` / `page-*` template** — override the block, `embed` the partial, and extend its `heroBody` / `heroMedia` blocks (`pnpm lint` enforces this floor). The partial is a frame, not a look: a site's hero design lives in its own copy of the partial, and templates change only its content (`docs/hero.md`); a page that genuinely can't use it may skip it only on the conditions in `docs/hero.md`. **Each template renders exactly one `<h1>` of its own: the post's Heading, else its title.** The Heading is the keyword line in the house field `heading`, read by `heading()` on `Tatami\HousePost`; with one, the title stays a `<p>` label in the hero; without one (and on listing templates) the title is the `<h1>`. Templates print `post.heading_roles` (`{ h1, label }`, from the pure `Tatami\Heading::roles()`), and the partial's default `heroBody` already does. A body `<h1>` a writer adds is theirs: never demoted, never removed from the editor. Heading level is semantic, not visual. Routers assign `featured_image` via `Tatami\Queries::featured_image_with_fallback($post)`; templates read `.src`, `.alt`, `.width`, `.height`. Full write-up, the `single.twig` reference, and the page-structure rules: `docs/hero.md`.
 
 ### Related Posts (house tool)
 
@@ -280,7 +282,7 @@ Self-hosted fonts (the default):
 
 Hosted fonts that can't be self-hosted (Adobe Fonts / Typekit): register their own `wp_enqueue_style` in `Site.lib.php` — never by editing `Assets.lib.php`.
 
-The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Menus.lib.php` + `Faqs.lib.php` + `Twig.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `Post.lib.php` + `Page.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
+The underlying distinction: `Vite.lib.php` + `Assets.lib.php` + `Schema.lib.php` + `Attribution.lib.php` + `SocialProfiles.lib.php` + `Menus.lib.php` + `Faqs.lib.php` + `Twig.lib.php` + `Heading.lib.php` are **base plumbing** — keep them pristine so they diff clean against the base. `Site.lib.php` + `Queries.lib.php` + `HousePost.lib.php` + `Post.lib.php` + `Page.lib.php` + `Professional.lib.php` are the **site surface** — extend them freely (CPTs, taxonomies, hooks, queries, post-class methods, and hosted-font enqueues all live here).
 
 ### Add brand colors
 Define in `src/css/tailwind.css` under `@theme`:
@@ -485,7 +487,7 @@ pnpm format           # Prettier (JS, CSS, Twig)
 
 Before calling any template work complete, load and eyeball — with `WP_DEBUG` on: the front page, the blog home *with more than one page of posts* (pagination must render), a category archive, a search with results and with none, and a 404. Run one keyboard-only pass: skip link, full nav including any submenus, focus visible throughout.
 
-Confirm exactly one `<h1>` per page, on the keyword/primary heading, with the page title as a `<p>` label unless the title is the whole heading (see `docs/hero.md`). This check lives in review, not CI — the lint guardrail only catches hand-rolled `<header>`s and is blind to `<h1>` placement; it will pass a template that inverts the heading rule.
+Confirm the template renders exactly one `<h1>` of its own: the Heading, with the title as a `<p>` label, when the Heading is set; the title otherwise (see `docs/hero.md`). A writer's `<h1>` in the body does not count against it. This check lives in review, not CI — the lint guardrail only catches hand-rolled `<header>`s and is blind to `<h1>` placement; it will pass a template that inverts the heading rule.
 
 Check the schema on the front page, a Professional, a Service, a post (one in each Attribution state the site uses), and a page with FAQs:
 
@@ -523,7 +525,7 @@ When building a new site on Tatami:
 2. Define brand colors and fonts in `src/css/tailwind.css` `@theme` block
 3. Register custom post types and taxonomies in `lib/Site.lib.php` — `professional` and `service` under the house names. The Professional already gets `Tatami\Professional` through `post_classes()`; computed fields the site's templates need become methods on it
 4. Set up ACF field groups per `docs/acf-fields.md`: hand-authored minimal JSON in `acf-json/` (committed), site-prefixed keys, ID return formats, no admin-UI authoring.
-5. Copy the house-tool recipes from `recipes/acf/` into `acf-json/`, replacing `SITE` with the site's key prefix (see `docs/schema.md`, `docs/attribution.md`, `docs/related-posts.md` for what each one drives)
+5. Copy the house-tool recipes from `recipes/acf/` into `acf-json/`, replacing `SITE` with the site's key prefix (see `docs/schema.md`, `docs/attribution.md`, `docs/related-posts.md`, `docs/hero.md` for what each one drives)
 6. Build page templates in `views/` following the naming conventions above
 7. Extract reusable sections into `views/modules/` and `views/partials/`
 8. Add JS interactivity in `src/js/main.js` using the module pattern

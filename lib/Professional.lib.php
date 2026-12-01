@@ -23,10 +23,9 @@
 
 namespace Tatami;
 
-use Timber\Post;
 use Timber\Timber;
 
-class Professional extends Post {
+class Professional extends HousePost {
     /**
      * Rows with a school, each `{ school, degree, year }`, trimmed, in entry order.
      */
