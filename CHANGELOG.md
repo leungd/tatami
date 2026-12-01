@@ -5,8 +5,11 @@ One entry per version, newest first. **Upgrade** lists what a derivative does by
 ## 8.0.0 — 2026-12-01
 
 - The `<h1>` is the post's Heading, else its title; Derivatives keep their own notes in `SITE.md`; the conventions the Derivative audit found silent are written down, and the pieces sites kept rebuilding ship in the base. Major, because the Page shell's `hero_title_tag` setting is retired.
+- A post's Attribution is a method on the post class: templates read `post.attribution` (`Tatami\Post::attribution()`), in lists as on the single page, and `single.php` no longer sets an `attribution` context variable. The `tatami/attribution/label` filter changes the label wording ("Written by", "Reviewed by", "Written on behalf of"); the resolver applies it, so the byline, share card and every other consumer agree. See `docs/attribution.md`.
 
 **Upgrade**
+
+7. Replace the site's own Attribution Twig function (registered in `Tatami\Site::add_to_twig()`, such as `attribution(post)`) with `post.attribution`, then delete the function and any method it calls. In templates that read the `attribution` context variable from `single.php`, add `{% set attribution = post.attribution %}` before the byline. A site that rewrote the label text in its byline or its function moves the wording into a `tatami/attribution/label` filter in `Tatami\Site`.
 
 ## 7.5.1 — 2026-12-01
 
